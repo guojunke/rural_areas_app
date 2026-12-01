@@ -1,0 +1,12 @@
+import { lazy } from 'react'
+
+/** 业务页按需加载，降低首页首屏包体积 */
+export const Search = lazy(() => import('../pages/Search'))
+export const Projects = lazy(() => import('../pages/Projects'))
+export const ProjectDetail = lazy(() => import('../pages/ProjectDetail'))
+export const Tenders = lazy(() => import('../pages/Tenders'))
+export const TenderDetail = lazy(() => import('../pages/TenderDetail'))
+export const Engineering = lazy(() => import('../pages/Engineering'))
+export const EngineeringDetail = lazy(() => import('../pages/EngineeringDetail'))
+export const Documents = lazy(() => import('../pages/Documents'))
+export const DocumentDetail = lazy(() => import('../pages/DocumentDetail'))

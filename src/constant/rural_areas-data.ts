@@ -609,8 +609,8 @@ export const BUSINESS_TYPES = ['project_type_icon', 'tender_data', 'video', 'not
 // ============================================================
 
 /** 过滤掉软删除记录 */
-export function alive<T extends { is_deleted?: number }>(rows: T[]): T[] {
-  return rows.filter((row) => row.is_deleted !== 1);
+export function alive<T extends object>(rows: T[]): T[] {
+  return rows.filter((row) => (row as { is_deleted?: number }).is_deleted !== 1);
 }
 
 /** 按外键取子表记录 */

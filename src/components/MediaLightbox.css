@@ -1,0 +1,172 @@
+/* 居中大图浮层：柔和遮罩 + 白色卡片，不做全屏铺满 */
+.media-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  padding: var(--space-4);
+  overflow-y: auto;
+  background: rgba(28, 16, 8, 0.62);
+  backdrop-filter: blur(4px);
+  animation: media-viewer-in var(--dur-base) var(--ease-out);
+}
+
+@keyframes media-viewer-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.media-viewer__panel {
+  /* margin:auto 在 flex 容器中居中；内容超高时自动贴边，不会像 align-items:center 那样裁掉顶部 */
+  margin: auto;
+  flex: 0 0 auto;
+  width: min(92vw, 960px);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-3);
+  animation: media-viewer-panel-in var(--dur-base) var(--ease-out);
+}
+
+@keyframes media-viewer-panel-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.media-viewer__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.media-viewer__title {
+  font-weight: 700;
+  font-size: var(--type-sm);
+}
+
+.media-viewer__count {
+  margin-left: auto;
+  color: var(--color-muted);
+  font-size: var(--type-xs);
+}
+
+.media-viewer__close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-surface-warm);
+  color: var(--color-text);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.media-viewer__close:hover {
+  background: var(--color-border);
+}
+
+.media-viewer__close svg {
+  width: 18px;
+  height: 18px;
+}
+
+.media-viewer__stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: var(--space-3);
+  background: var(--color-bg);
+}
+
+.media-viewer__stage img,
+.media-viewer__stage video {
+  display: block;
+  max-width: 100%;
+  max-height: min(68vh, 640px);
+  border-radius: var(--radius-md);
+  object-fit: contain;
+}
+
+.media-viewer__nav {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--color-accent-strong);
+  font-size: 22px;
+  line-height: 1;
+  box-shadow: var(--shadow-2);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.media-viewer__nav:hover {
+  background: #fff;
+}
+
+.media-viewer__nav--prev { left: var(--space-3); }
+.media-viewer__nav--next { right: var(--space-3); }
+
+.media-viewer__caption {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-muted);
+  font-size: var(--type-xs);
+  text-align: center;
+}
+
+.media-viewer__error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  width: min(100%, 480px);
+  aspect-ratio: 16 / 9;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-muted);
+  font-size: var(--type-sm);
+}
+
+.media-viewer__error-icon {
+  font-size: 36px;
+  line-height: 1;
+  opacity: 0.6;
+}
+
+@media (max-width: 600px) {
+  .media-viewer { padding: var(--space-2); }
+  .media-viewer__panel { width: 100%; max-height: 92vh; }
+  .media-viewer__bar { padding: var(--space-2) var(--space-3); }
+  .media-viewer__stage { padding: var(--space-2); }
+  .media-viewer__stage img,
+  .media-viewer__stage video { max-height: 58vh; }
+  .media-viewer__nav { width: 38px; height: 38px; }
+  .media-viewer__nav--prev { left: var(--space-1); }
+  .media-viewer__nav--next { right: var(--space-1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .media-viewer,
+  .media-viewer__panel { animation: none; }
+}
