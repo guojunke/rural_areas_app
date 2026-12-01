@@ -1,0 +1,54 @@
+/* 设计令牌：从模板提炼的暖橙信息平台主题 */
+:root {
+  /* 色彩：暖奶油底 + 信号橙，深色文字保证对比度 */
+  --color-bg: #fff9f2;
+  --color-surface: #ffffff;
+  --color-surface-warm: #fff3e4;
+  --color-text: #2b1a10;
+  --color-muted: #7c6556;
+  --color-accent: #f26a1b;
+  --color-accent-strong: #c8480a;
+  --color-on-accent: #ffffff;
+  --color-border: #f3d3b3;
+  --color-border-strong: #e8b98f;
+  --color-line: rgba(255, 236, 214, 0.62);
+  --color-error: #b3261e;
+
+  /* 字阶：模块化比例 1.25，中文正文行高 1.7 */
+  --font-display: "Noto Serif SC", "Songti SC", "SimSun", serif;
+  --font-body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --type-2xs: 0.6875rem;
+  --type-xs: 0.8125rem;
+  --type-sm: 0.9375rem;
+  --type-base: 1rem;
+  --type-lg: 1.25rem;
+  --type-xl: 1.625rem;
+  --type-2xl: 2.25rem;
+  --type-3xl: clamp(2.25rem, 4vw, 3.75rem);
+
+  /* 间距：4 / 8 / 16 / 24 / 40 / 64 / 96 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 40px;
+  --space-6: 64px;
+  --space-7: 96px;
+
+  /* 圆角：模板的圆润卡片语言 */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+
+  /* 三级暖色阴影 */
+  --shadow-1: 0 2px 8px rgba(120, 61, 18, 0.06);
+  --shadow-2: 0 8px 28px rgba(120, 61, 18, 0.1);
+  --shadow-3: 0 24px 64px rgba(120, 61, 18, 0.16);
+
+  /* 动效 */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 160ms;
+  --dur-base: 320ms;
+  --dur-slow: 640ms;
+}

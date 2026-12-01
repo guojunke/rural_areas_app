@@ -1,0 +1,660 @@
+/* App 式紧凑首页：吸顶工具栏 + 单列卡片流，五个模块约一屏半内可读完 */
+
+.home-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding-block: var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg);
+}
+
+.home-header .home-header__inner {
+  display: flex;
+  align-items: center;
+  width: min(100% - 2 * var(--space-3), 760px);
+  gap: var(--space-2);
+  min-height: 48px;
+}
+
+.home-header .brand-mark {
+  font-size: var(--type-base);
+}
+
+.brand-mark__short {
+  display: none;
+}
+
+/* 桌面端登录按钮推到最右；移动端由媒体查询改回 0 */
+.home-header__actions {
+  margin-left: auto;
+}
+
+.home-login {
+  min-height: 44px;
+  flex: none;
+  padding-inline: var(--space-3);
+}
+
+.home-login svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* 搜索：浅暖底 + 发丝边，聚焦才亮橙；按钮与输入框等高，不再被 padding 撑高 */
+.home-search {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  /* 窄屏（<=320px）必须允许收缩，否则会把右侧登录按钮挤出视口造成横向滚动 */
+  min-width: 0;
+  max-width: 300px;
+  height: 44px;
+  padding: 0 5px 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-warm);
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.home-search:hover {
+  border-color: var(--color-accent);
+}
+
+.home-search:focus-within {
+  border-color: var(--color-accent-strong);
+  box-shadow: 0 0 0 3px rgba(200, 72, 10, 0.14);
+}
+
+.home-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--type-xs);
+}
+
+.home-search input::placeholder {
+  color: var(--color-muted);
+}
+
+.home-search input::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+
+.home-search button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-accent-strong);
+  color: var(--color-on-accent);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+/* 视觉 36px，命中区扩到 44px 保证触控 */
+.home-search button::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+}
+
+.home-search button:hover {
+  background: #a93b06;
+}
+
+.home-search button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.home-main {
+  width: min(100% - 2 * var(--space-3), 760px);
+  padding-block: var(--space-3) var(--space-6);
+}
+
+/* 轮播：控件内嵌横幅，不额外占用一整行 */
+.home-carousel__banner {
+  height: clamp(160px, 18vw, 200px);
+}
+
+.home-carousel__banner .contour-banner__content {
+  padding: var(--space-3) var(--space-4);
+}
+
+.home-carousel__viewport {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.home-carousel__viewport.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.home-carousel__track {
+  display: flex;
+  height: 100%;
+  transition: transform var(--dur-slow) var(--ease-out);
+  will-change: transform;
+}
+
+.home-carousel__slide {
+  display: flex;
+  flex: 0 0 100%;
+  flex-direction: column;
+  justify-content: center;
+  color: var(--color-text);
+}
+
+/* 文字单独限宽，避免压缩幻灯片本身导致切页位移错位 */
+.home-carousel__slide > * {
+  max-width: 52ch;
+}
+
+.home-carousel__slide > * {
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
+}
+
+.home-carousel__slide.is-active > * {
+  opacity: 1;
+  transform: none;
+}
+
+.home-carousel__slide.is-active > :nth-child(2) { transition-delay: 60ms; }
+.home-carousel__slide.is-active > :nth-child(3) { transition-delay: 120ms; }
+
+.home-carousel__slide .eyebrow {
+  color: var(--color-text);
+}
+
+.home-carousel__title {
+  margin-block: var(--space-1);
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.home-carousel__desc {
+  font-size: var(--type-xs);
+  line-height: 1.5;
+}
+
+.home-carousel__timer {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: var(--color-line);
+}
+
+.home-carousel__timer span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--color-on-accent);
+  animation: carousel-progress 6s linear forwards;
+}
+
+@keyframes carousel-progress {
+  to { width: 100%; }
+}
+
+.home-carousel__controls {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-1);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.home-carousel__arrow {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-on-accent);
+  color: var(--color-accent-strong);
+  font-size: var(--type-base);
+  line-height: 1;
+  opacity: 0.88;
+}
+
+.home-carousel__arrow:hover {
+  opacity: 1;
+}
+
+.home-carousel__controls :focus-visible {
+  outline-color: var(--color-text);
+}
+
+.home-carousel__count {
+  margin-inline: var(--space-1);
+  color: var(--color-text);
+  font-size: var(--type-2xs);
+  letter-spacing: 0.08em;
+}
+
+.home-carousel__dots {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.home-carousel__dots button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.home-carousel__dots button::after {
+  content: "";
+  display: block;
+  width: 6px;
+  height: 6px;
+  margin: auto;
+  border-radius: 50%;
+  background: var(--color-text);
+  transition:
+    width var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.home-carousel__dots button.is-active::after {
+  width: 18px;
+  border-radius: var(--radius-pill);
+  background: var(--color-text);
+}
+
+/* 卡片流：小标题 + 小间距，保持移动端信息密度 */
+.home-section {
+  margin-top: var(--space-3);
+}
+
+.home-section__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.home-section__head .section-title {
+  font-size: var(--type-base);
+  letter-spacing: 0;
+}
+
+.home-section__hint {
+  color: var(--color-muted);
+  font-size: var(--type-2xs);
+}
+
+/* 信息查询：四个入口同处一张卡片，圆形图标，悬停/聚焦翻实心橙 */
+.info-panel {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-1);
+}
+
+.info-entries {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: var(--space-2);
+}
+
+.info-entry {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: 72px;
+  padding: var(--space-2) 2px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.info-entry__icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--color-surface-warm);
+  color: var(--color-accent-strong);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+/* hover 只在真有悬停能力的设备生效；触屏由 .is-touch 兜底，点击后不粘选中色 */
+@media (hover: hover) {
+  html:not(.is-touch) .info-entry:hover .info-entry__icon {
+    background: var(--color-accent-strong);
+    color: var(--color-on-accent);
+  }
+}
+
+.info-entry__icon svg {
+  width: 21px;
+  height: 21px;
+}
+
+.info-entry__label {
+  font-size: var(--type-xs);
+  font-weight: 500;
+}
+
+/* 整体进度：三行纯进度条，无环形图、无筛选 */
+.progress-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-1);
+}
+
+.progress-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.progress-item + .progress-item {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
+.progress-item__head,
+.progress-item__meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.progress-item__head {
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+
+.progress-item__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.progress-item__value {
+  flex: none;
+  color: var(--color-accent-strong);
+  font-weight: 700;
+}
+
+.progress-item__track {
+  height: 10px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-warm);
+}
+
+.progress-item__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-accent);
+  transition: width var(--dur-slow) var(--ease-out);
+}
+
+.progress-empty {
+  padding-block: var(--space-4);
+  color: var(--color-muted);
+  font-size: var(--type-xs);
+  text-align: center;
+}
+
+/* 地图：压缩画布，位置卡改为悬浮小片 */
+.home-section .location-map__canvas {
+  height: 240px;
+}
+
+.home-section .location-map__fallback {
+  justify-content: flex-start;
+  /* 位置卡片隐藏后不再需要底部留白 */
+  padding: var(--space-4);
+  text-align: left;
+}
+
+.home-section .location-map__pin {
+  width: 14px;
+  height: 14px;
+  margin-bottom: var(--space-2);
+  box-shadow: 0 0 0 7px rgba(242, 106, 27, 0.18);
+}
+
+.home-section .location-map__fallback-title {
+  font-size: var(--type-base);
+}
+
+.home-section .location-map__fallback-text {
+  max-width: 30ch;
+  font-size: var(--type-xs);
+}
+
+/* 暂时隐藏左下角的具体位置卡片；需要恢复时删掉 display 即可 */
+.home-section .location-map__info {
+  display: none;
+  position: absolute;
+  left: var(--space-2);
+  bottom: var(--space-2);
+  width: min(220px, calc(100% - 2 * var(--space-2)));
+  margin-top: 0;
+  padding: var(--space-2) var(--space-3);
+}
+
+.home-section .location-map__info-head {
+  margin-bottom: var(--space-1);
+  font-size: var(--type-xs);
+}
+
+.home-section .location-map__coords {
+  font-size: var(--type-sm);
+  line-height: 1.3;
+}
+
+.home-section .location-map__meta {
+  margin-top: var(--space-1);
+  font-size: var(--type-2xs);
+}
+
+.home-section .location-map__hint {
+  top: var(--space-2);
+  right: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--type-2xs);
+}
+
+@media (max-width: 760px) {
+  /* 单行工具栏：短品牌 + 弹性搜索 + 圆形登录图标 */
+  .home-header .home-header__inner {
+    min-height: 44px;
+    gap: var(--space-2);
+  }
+
+  .home-header .brand-mark {
+    flex: none;
+    gap: 6px;
+    font-size: var(--type-sm);
+  }
+
+  .brand-mark__full {
+    display: none;
+  }
+
+  .brand-mark__short {
+    display: inline;
+  }
+
+  .home-header .brand-mark__dot {
+    width: 10px;
+    height: 10px;
+    box-shadow: 0 0 0 4px rgba(242, 106, 27, 0.16);
+  }
+
+  .home-search {
+    max-width: none;
+    height: 40px;
+    padding-left: var(--space-2);
+  }
+
+  .home-search button {
+    width: 32px;
+    height: 32px;
+  }
+
+  .home-header__actions {
+    margin-left: 0;
+  }
+
+  .home-header .home-login {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .home-login__text {
+    display: none;
+  }
+
+  .home-login svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .home-carousel__banner {
+    height: 148px;
+  }
+
+  .home-carousel__banner .contour-banner__content {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .home-carousel__title {
+    font-size: var(--type-xl);
+  }
+
+  .home-carousel__desc {
+    font-size: var(--type-xs);
+  }
+
+  .info-entries {
+    gap: 2px;
+    padding: var(--space-1);
+  }
+
+  .info-entry {
+    min-height: 66px;
+    gap: 4px;
+    padding: 6px 0;
+  }
+
+  .info-entry__icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .info-entry__icon svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .info-entry__label {
+    font-size: var(--type-2xs);
+  }
+
+  .progress-list {
+    padding: var(--space-2);
+    gap: var(--space-1);
+  }
+
+  .progress-item {
+    gap: 6px;
+  }
+
+  .progress-item + .progress-item {
+    padding-top: var(--space-2);
+  }
+
+  .progress-item__head {
+    font-size: var(--type-xs);
+  }
+
+  .progress-item__track {
+    height: 8px;
+  }
+
+  .home-section .location-map__canvas {
+    height: 200px;
+  }
+
+  .home-section .location-map__fallback {
+    padding: var(--space-3);
+  }
+
+  .home-section .location-map__pin {
+    display: none;
+  }
+}
+
+/* 触屏端由滑动 + 圆点完成切换，不显示手动箭头；PC 端保留箭头 */
+@media (hover: none), (max-width: 760px) {
+  .home-carousel__arrow,
+  .home-carousel__count {
+    display: none;
+  }
+
+  .home-carousel__controls {
+    right: var(--space-1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-carousel__track,
+  .home-carousel__slide > * {
+    transition: none;
+  }
+}

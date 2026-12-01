@@ -1,0 +1,76 @@
+import type { ReactNode } from 'react'
+
+type QuickIconProps = {
+  name: string
+}
+
+const paths: Record<string, ReactNode> = {
+  query: (
+    <>
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="m15.5 15.5 4.5 4.5" />
+    </>
+  ),
+  notice: (
+    <>
+      <path d="M6 3.5h9l4 4v13H6z" />
+      <path d="M14.5 3.5v4H19M9 12h7M9 15.5h5" />
+    </>
+  ),
+  road: (
+    <>
+      <path d="M8 3.5 5 20.5M16 3.5l3 17" />
+      <path d="M12 5v2.5M12 11v2.5M12 17v2.5" />
+    </>
+  ),
+  bridge: (
+    <>
+      <path d="M3 15c3.6-6.5 6.2-9 9-9s5.4 2.5 9 9" />
+      <path d="M3 18h18M7 15v3M12 12.5V18M17 15v3" />
+    </>
+  ),
+  map: (
+    <>
+      <path d="m3.5 6.5 5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2z" />
+      <path d="M9 4.5v13M15 6.5v13" />
+    </>
+  ),
+  user: (
+    <>
+      <circle cx="12" cy="8" r="3.5" />
+      <path d="M5 20c0-3.6 3.1-5.5 7-5.5s7 1.9 7 5.5" />
+    </>
+  ),
+  project: (
+    <>
+      <path d="M4 20V6l8-3 8 3v14" />
+      <path d="M4 20h16M9 20v-5h6v5M8 9h1M15 9h1M8 12h1M15 12h1" />
+    </>
+  ),
+  section: (
+    <>
+      <path d="M5 4v16M19 4v16" />
+      <path d="M9 7h6M9 12h6M9 17h6" />
+    </>
+  ),
+  policy: (
+    <>
+      <path d="M6 3.5h9l4 4v13H6z" />
+      <path d="M14.5 3.5v4H19M9 12h7M9 15.5h5" />
+    </>
+  ),
+  standard: (
+    <>
+      <path d="M5 4.5h6a2 2 0 0 1 2 2V20a2 2 0 0 0-2-1.5H5z" />
+      <path d="M19 4.5h-6a2 2 0 0 0-2 2V20a2 2 0 0 1 2-1.5h6z" />
+    </>
+  ),
+}
+
+export default function QuickIcon({ name }: QuickIconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      {paths[name] ?? paths.query}
+    </svg>
+  )
+}
