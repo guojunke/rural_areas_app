@@ -178,7 +178,7 @@ export default function MediaCarousel() {
       </ContourBanner>
 
       {lightbox !== null && (
-        <MediaLightbox items={media} index={lightbox} onClose={() => setLightbox(null)} onChange={setLightbox} />
+        <MediaLightbox item={media[lightbox]} onClose={() => setLightbox(null)} />
       )}
     </>
   )

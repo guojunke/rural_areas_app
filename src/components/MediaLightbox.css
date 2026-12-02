@@ -2,10 +2,14 @@
 .media-viewer {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: 1100;
   display: flex;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
   padding: var(--space-4);
   overflow-y: auto;
+  box-sizing: border-box;
   background: rgba(28, 16, 8, 0.62);
   backdrop-filter: blur(4px);
   animation: media-viewer-in var(--dur-base) var(--ease-out);
@@ -21,7 +25,7 @@
   margin: auto;
   flex: 0 0 auto;
   width: min(92vw, 960px);
-  max-height: 88vh;
+  max-height: min(88vh, calc(100dvh - var(--space-4) - var(--space-4)));
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -50,13 +54,8 @@
   font-size: var(--type-sm);
 }
 
-.media-viewer__count {
-  margin-left: auto;
-  color: var(--color-muted);
-  font-size: var(--type-xs);
-}
-
 .media-viewer__close {
+  margin-left: auto;
   display: grid;
   place-items: center;
   width: 36px;
@@ -97,34 +96,6 @@
   object-fit: contain;
 }
 
-.media-viewer__nav {
-  position: absolute;
-  top: 50%;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.94);
-  color: var(--color-accent-strong);
-  font-size: 22px;
-  line-height: 1;
-  box-shadow: var(--shadow-2);
-  cursor: pointer;
-  transform: translateY(-50%);
-  transition: background-color var(--dur-fast) var(--ease-out);
-}
-
-.media-viewer__nav:hover {
-  background: #fff;
-}
-
-.media-viewer__nav--prev { left: var(--space-3); }
-.media-viewer__nav--next { right: var(--space-3); }
-
 .media-viewer__caption {
   margin: 0;
   padding: var(--space-3) var(--space-4);
@@ -156,14 +127,11 @@
 
 @media (max-width: 600px) {
   .media-viewer { padding: var(--space-2); }
-  .media-viewer__panel { width: 100%; max-height: 92vh; }
+  .media-viewer__panel { width: 100%; max-height: min(92vh, calc(100dvh - var(--space-2) - var(--space-2))); }
   .media-viewer__bar { padding: var(--space-2) var(--space-3); }
   .media-viewer__stage { padding: var(--space-2); }
   .media-viewer__stage img,
-  .media-viewer__stage video { max-height: 58vh; }
-  .media-viewer__nav { width: 38px; height: 38px; }
-  .media-viewer__nav--prev { left: var(--space-1); }
-  .media-viewer__nav--next { right: var(--space-1); }
+  .media-viewer__stage video { max-height: 58dvh; }
 }
 
 @media (prefers-reduced-motion: reduce) {

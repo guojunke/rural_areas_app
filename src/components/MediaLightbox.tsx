@@ -1,37 +1,30 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import QuickIcon from './QuickIcon'
 import type { MediaItem } from './media'
 import './MediaLightbox.css'
 
 type MediaLightboxProps = {
-  items: MediaItem[]
-  index: number
+  item: MediaItem
   onClose: () => void
-  onChange: (index: number) => void
 }
 
-/** 居中大图浮层：查看图片 / 播放视频，Esc 关闭、左右切换、焦点归还 */
-export default function MediaLightbox({ items, index, onClose, onChange }: MediaLightboxProps) {
+/** 单张图片 / 单个视频预览，Esc 关闭并锁定页面滚动 */
+export default function MediaLightbox({ item, onClose }: MediaLightboxProps) {
   const closeRef = useRef<HTMLButtonElement>(null)
-  const current = items[index]
-  // 记录失败项的索引而非布尔值：切换媒体时自然失效，无需 effect 同步
-  const [failedIndex, setFailedIndex] = useState<number | null>(null)
-  const failed = failedIndex === index
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const failed = failedUrl === item.url
 
   useEffect(() => {
-    if (!current) return
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     closeRef.current?.focus()
 
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') onClose()
-      if (event.key === 'ArrowLeft') onChange((index - 1 + items.length) % items.length)
-      if (event.key === 'ArrowRight') onChange((index + 1) % items.length)
       if (event.key === 'Tab') {
-        // 焦点陷阱：只保留关闭与左右切换按钮
         const focusables = Array.from(
-          document.querySelectorAll<HTMLElement>('.media-viewer button'),
+          document.querySelectorAll<HTMLElement>('.media-viewer button, .media-viewer video[controls]'),
         )
         if (focusables.length === 0) return
         const first = focusables[0]
@@ -50,16 +43,13 @@ export default function MediaLightbox({ items, index, onClose, onChange }: Media
       document.body.style.overflow = previousOverflow
       document.removeEventListener('keydown', onKeyDown)
     }
-  }, [current, index, items.length, onClose, onChange])
+  }, [item.url, onClose])
 
-  if (!current) return null
-
-  return (
-    <div className="media-viewer" role="dialog" aria-modal="true" aria-label="媒体查看器" onClick={onClose}>
+  return createPortal(
+    <div className="media-viewer" role="dialog" aria-modal="true" aria-label={item.kind === 'image' ? '图片预览' : '视频播放'} onClick={onClose}>
       <div className="media-viewer__panel" onClick={(event) => event.stopPropagation()}>
         <div className="media-viewer__bar">
-          <span className="media-viewer__title">施工进度影像</span>
-          <span className="media-viewer__count tabular">{index + 1} / {items.length}</span>
+          <span className="media-viewer__title">{item.kind === 'image' ? '图片预览' : '视频播放'}</span>
           <button ref={closeRef} type="button" className="media-viewer__close" onClick={onClose} aria-label="关闭">
             <QuickIcon name="query" />
           </button>
@@ -71,36 +61,16 @@ export default function MediaLightbox({ items, index, onClose, onChange }: Media
               <span className="media-viewer__error-icon" aria-hidden="true">▧</span>
               <p>媒体暂不可用</p>
             </div>
-          ) : current.kind === 'video' ? (
-            <video src={current.url} controls autoPlay playsInline aria-label={current.alt} onError={() => setFailedIndex(index)} />
+          ) : item.kind === 'video' ? (
+            <video src={item.url} controls autoPlay playsInline aria-label={item.alt} onError={() => setFailedUrl(item.url)} />
           ) : (
-            <img src={current.url} alt={current.alt} onError={() => setFailedIndex(index)} />
-          )}
-
-          {items.length > 1 && (
-            <>
-              <button
-                type="button"
-                className="media-viewer__nav media-viewer__nav--prev"
-                onClick={() => onChange((index - 1 + items.length) % items.length)}
-                aria-label="上一个"
-              >
-                ←
-              </button>
-              <button
-                type="button"
-                className="media-viewer__nav media-viewer__nav--next"
-                onClick={() => onChange((index + 1) % items.length)}
-                aria-label="下一个"
-              >
-                →
-              </button>
-            </>
+            <img src={item.url} alt={item.alt} onError={() => setFailedUrl(item.url)} />
           )}
         </div>
 
-        <p className="media-viewer__caption">{current.alt}</p>
+        <p className="media-viewer__caption">{item.alt}</p>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
