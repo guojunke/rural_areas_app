@@ -51,6 +51,27 @@ function collectPoints(): EngineeringPoint[] {
     .filter((point) => Number.isFinite(point.lng) && Number.isFinite(point.lat) && point.lng !== 0 && point.lat !== 0)
 }
 
+/** 沿指定方位计算地表距离后的经纬度坐标 */
+function offsetCoordinates(lng: number, lat: number, distanceMeters: number, bearingDegrees: number): [number, number] {
+  const earthRadius = 6_371_008.8
+  const toRadians = (degrees: number) => degrees * Math.PI / 180
+  const toDegrees = (radians: number) => radians * 180 / Math.PI
+  const startLat = toRadians(lat)
+  const startLng = toRadians(lng)
+  const bearing = toRadians(bearingDegrees)
+  const angularDistance = distanceMeters / earthRadius
+  const targetLat = Math.asin(
+    Math.sin(startLat) * Math.cos(angularDistance)
+      + Math.cos(startLat) * Math.sin(angularDistance) * Math.cos(bearing),
+  )
+  const targetLng = startLng + Math.atan2(
+    Math.sin(bearing) * Math.sin(angularDistance) * Math.cos(startLat),
+    Math.cos(angularDistance) - Math.sin(startLat) * Math.sin(targetLat),
+  )
+
+  return [toDegrees(targetLng), toDegrees(targetLat)]
+}
+
 /** 红色五角星 SVG marker */
 const STAR_ICON = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24">
@@ -62,6 +83,7 @@ export default function LocationMap() {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<any>(null)
   const geolocationRef = useRef<any>(null)
+  const nearbyStarRef = useRef<any>(null)
   const [visible, setVisible] = useState(false)
   const [mapState, setMapState] = useState<'idle' | 'loading' | 'ready' | 'error'>(hasKey ? 'idle' : 'error')
   const [locating, setLocating] = useState(false)
@@ -85,6 +107,22 @@ export default function LocationMap() {
       const position = result.position
       map.setCenter([position.lng, position.lat])
       map.setZoom(14)
+      nearbyStarRef.current?.setMap(null)
+      const nearbyPosition = offsetCoordinates(position.lng, position.lat, 500, 90)
+      const markerSize = 20
+      const nearbyStar = new window.AMap.Marker({
+        position: nearbyPosition,
+        map,
+        zIndex: 200,
+        offset: new window.AMap.Pixel(-markerSize / 2, -markerSize / 2),
+        icon: new window.AMap.Icon({
+          size: new window.AMap.Size(markerSize, markerSize),
+          image: STAR_ICON,
+          imageSize: new window.AMap.Size(markerSize, markerSize),
+        }),
+        title: '距当前位置东侧约500米',
+      })
+      nearbyStarRef.current = nearbyStar
     })
   }, [points])
 
@@ -158,6 +196,8 @@ export default function LocationMap() {
 
     return () => {
       cancelled = true
+      nearbyStarRef.current?.setMap(null)
+      nearbyStarRef.current = null
       mapRef.current?.destroy?.()
       mapRef.current = null
     }
