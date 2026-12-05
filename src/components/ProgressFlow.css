@@ -691,14 +691,172 @@
   }
 }
 
-@keyframes progress-flow-sheet-in {
-  from { opacity: 0; transform: translateY(24px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .progress-flow__dialog-backdrop,
-  .progress-flow__dialog {
+  .progress-flow__dialog,
+  .progress-flow__sheet-backdrop,
+  .progress-flow__sheet {
     animation: none;
   }
 }
+
+/* 申报单位上传：紧凑照片网格 + 底部动作面板 */
+.progress-flow__upload {
+  position: relative;
+  z-index: 1;
+  margin: var(--space-2) 0 var(--space-3) 43px;
+  min-width: 0;
+}
+
+.progress-flow__upload-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.progress-flow__upload-title { font-size: var(--type-xs); color: var(--color-muted); }
+.progress-flow__upload-count { font-size: var(--type-2xs); color: var(--color-muted); }
+
+.progress-flow__upload-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.progress-flow__photo,
+.progress-flow__photo-add {
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.progress-flow__photo-thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.progress-flow__photo-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.progress-flow__photo-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+  font-size: 15px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.progress-flow__photo-add {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px dashed var(--color-border-strong);
+  background: var(--color-surface-warm);
+  color: var(--color-muted);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.progress-flow__photo-add:hover { border-color: var(--color-accent); color: var(--color-accent-strong); }
+.progress-flow__photo-add svg { width: 24px; height: 24px; }
+
+.progress-flow__upload-error {
+  margin: var(--space-2) 0 0;
+  font-size: var(--type-2xs);
+  line-height: 1.5;
+  color: var(--color-danger, #c8480a);
+}
+
+.progress-flow__file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* 底部动作面板：拍照 / 图库按需弹出，不常驻占位 */
+.progress-flow__sheet-backdrop {
+  position: fixed;
+  z-index: 1300;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(0, 0, 0, 0.45);
+  animation: progress-flow-fade-in var(--dur-fast) var(--ease-out);
+}
+
+.progress-flow__sheet {
+  width: 100%;
+  padding: var(--space-4) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  border-radius: 16px 16px 0 0;
+  background: var(--color-surface);
+  animation: progress-flow-sheet-in var(--dur-fast) var(--ease-out);
+}
+
+.progress-flow__sheet-head { margin-bottom: var(--space-3); text-align: center; }
+.progress-flow__sheet-head strong { display: block; font-size: var(--type-sm); }
+.progress-flow__sheet-head span { display: block; margin-top: 4px; font-size: var(--type-2xs); color: var(--color-muted); }
+
+.progress-flow__sheet-item,
+.progress-flow__sheet-cancel {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-warm);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--type-sm);
+  cursor: pointer;
+}
+
+.progress-flow__sheet-item.is-camera { color: var(--color-accent-strong); font-weight: 600; }
+.progress-flow__sheet-item + .progress-flow__sheet-item { margin-top: var(--space-2); }
+.progress-flow__sheet-cancel { margin-top: var(--space-2); background: transparent; color: var(--color-muted); }
+.progress-flow__sheet-item:active,
+.progress-flow__sheet-cancel:active { opacity: 0.7; }
+
+@keyframes progress-flow-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes progress-flow-sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+.progress-flow__attachment-remove {
+  flex: none;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-size: var(--type-xs);
+  cursor: pointer;
+}
+
+.progress-flow__attachment-remove:hover { border-color: var(--color-accent); color: var(--color-accent-strong); }

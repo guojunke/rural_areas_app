@@ -12,7 +12,7 @@ export default function MediaCarousel() {
   const [reduceMotion, setReduceMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [dragOffset, setDragOffset] = useState(0)
   const [dragging, setDragging] = useState(false)
-  const [lightbox, setLightbox] = useState<number | null>(null)
+  const [lightbox, setLightbox] = useState<MediaItem | null>(null)
   const [mediaError, setMediaError] = useState<Set<number>>(() => new Set())
 
   function markMediaError(index: number) {
@@ -124,7 +124,7 @@ export default function MediaCarousel() {
                 <button
                   type="button"
                   className="media-carousel__media"
-                  onClick={(event) => { event.stopPropagation(); setLightbox(index) }}
+                  onClick={(event) => { event.stopPropagation(); setLightbox(item) }}
                   aria-label={`放大查看：${item.alt}`}
                 >
                   {item.kind === 'video' ? (
@@ -156,6 +156,11 @@ export default function MediaCarousel() {
           </div>
         )}
 
+        <div className="home-carousel__caption" aria-live="polite">
+          <span className="home-carousel__caption-tag">现场进度</span>
+          <span className="home-carousel__caption-text">{media[active]?.alt ?? ''}</span>
+        </div>
+
         <div className="home-carousel__controls">
           <button type="button" className="home-carousel__arrow" onClick={() => goTo(-1)} aria-label="上一张">←</button>
           <div className="home-carousel__dots" role="group" aria-label="选择媒体">
@@ -178,7 +183,7 @@ export default function MediaCarousel() {
       </ContourBanner>
 
       {lightbox !== null && (
-        <MediaLightbox item={media[lightbox]} onClose={() => setLightbox(null)} />
+        <MediaLightbox item={lightbox} onClose={() => setLightbox(null)} />
       )}
     </>
   )

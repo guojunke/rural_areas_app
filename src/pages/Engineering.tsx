@@ -53,16 +53,19 @@ export default function Engineering() {
               : 0
             return (
               <li key={row.id}>
-                <Link to={`/engineering/${row.id}`} className="list-card panel">
+                <Link to={`/engineering/${row.id}`} className="list-card panel eng-card">
                   <span className="list-card__icon"><QuickIcon name={engineeringTypeIcon(row.type)} /></span>
                   <span className="list-card__body">
-                    <span className="list-card__title">{row.name}</span>
+                    <span className="eng-card__top">
+                      <span className="list-card__title">{row.name}</span>
+                      <span className="eng-card__price tabular">{row.contract_price != null ? `${row.contract_price.toFixed(2)} 元` : ''}</span>
+                    </span>
                     <span className="list-card__desc">
                       {engineeringTypeLabel(row.type)} · {tenderName(row.tender_id)} · {row.standards ?? '规格未填'}
                     </span>
-                    <span className="list-card__tags">
-                      <span>进度 {progress}%</span>
-                      {row.contract_price != null && <span>单价 {row.contract_price.toFixed(2)} 元</span>}
+                    <span className="eng-card__progress">
+                      <span className="eng-card__track"><span className="eng-card__fill" style={{ width: `${progress}%` }} /></span>
+                      <span className="eng-card__value tabular">{progress}%</span>
                     </span>
                   </span>
                   <span className="list-card__arrow" aria-hidden="true">→</span>

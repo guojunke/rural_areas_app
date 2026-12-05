@@ -2,10 +2,13 @@ import { useParams } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
 import FieldGrid from '../components/FieldGrid'
-import SubContentList, { type SubItem } from '../components/SubContentList'
+import DetailTabs, { type DetailTab } from '../components/DetailTabs'
+import SubContentList from '../components/SubContentList'
 import { DB_DATA, alive, byField } from '../constant/rural_areas-data'
 import { engineeringTypeLabel } from '../constant/business'
+import type { SubItem } from '../components/SubContentList'
 import './ListPage.css'
+import './EngineeringDetail.css'
 
 export default function TenderDetail() {
   const { id } = useParams()
@@ -34,20 +37,52 @@ export default function TenderDetail() {
     to: `/engineering/${row.id}`,
     icon: 'road',
   }))
-
   const documentItems: SubItem[] = tenderData.map((row) => ({
     key: `tender-data-${row.id}`,
     title: row.title,
     subtitle: `${row.type ?? '未分类'} · ${row.remark ?? ''}`.trim(),
     icon: 'notice',
   }))
-
   const videoItems: SubItem[] = videos.map((row) => ({
     key: `video-${row.id}`,
     title: row.title,
     subtitle: `${row.type ?? '未分类'} · ${row.remark ?? ''}`.trim(),
     icon: 'map',
   }))
+
+  const relatedTotal = engineeringItems.length + documentItems.length + videoItems.length
+
+  const tabs: DetailTab[] = [
+    {
+      id: 'overview',
+      label: '概览',
+      content: (
+        <FieldGrid
+          fields={[
+            { label: '标段名称', value: tender.tender_name },
+            { label: '所属项目区', value: project?.project_name ?? '未关联' },
+            { label: '中标单位', value: tender.company },
+            { label: '负责人', value: tender.leader },
+            { label: '负责人电话', value: tender.phone },
+            { label: '规格', value: tender.standards },
+            { label: '描述', value: tender.title, wide: true },
+          ]}
+        />
+      ),
+    },
+    {
+      id: 'related',
+      label: '关联内容',
+      badge: relatedTotal,
+      content: (
+        <div className="detail-tab-stack">
+          <SubContentList title="工程量" items={engineeringItems} emptyText="该标段暂无工程量" />
+          <SubContentList title="标段资料" items={documentItems} emptyText="暂无标段资料" />
+          <SubContentList title="现场影音" items={videoItems} emptyText="暂无现场影音" />
+        </div>
+      ),
+    },
+  ]
 
   return (
     <main className="shell list-page">
@@ -60,24 +95,7 @@ export default function TenderDetail() {
           { label: tender.tender_name },
         ]}
       />
-
-      <FieldGrid
-        fields={[
-          { label: '标段名称', value: tender.tender_name },
-          { label: '所属项目区', value: project?.project_name ?? '未关联' },
-          { label: '中标单位', value: tender.company },
-          { label: '负责人', value: tender.leader },
-          { label: '负责人电话', value: tender.phone },
-          { label: '规格', value: tender.standards },
-          { label: '描述', value: tender.title, wide: true },
-        ]}
-      />
-
-      <SubContentList title="工程量" items={engineeringItems} emptyText="该标段暂无工程量" linkTo="/engineering" />
-      <SubContentList title="标段资料" items={documentItems} emptyText="暂无标段资料" />
-      <SubContentList title="现场影音" items={videoItems} emptyText="暂无现场影音" />
-      <SubContentList title="日进度报告" items={[]} emptyText="暂无日报数据" />
-      <SubContentList title="通知单" items={[]} emptyText="暂无通知单" />
+      <DetailTabs tabs={tabs} storageKey={`detail-tab-tender-${tender.id}`} />
     </main>
   )
 }

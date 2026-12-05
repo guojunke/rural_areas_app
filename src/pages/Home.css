@@ -1,24 +1,25 @@
-/* App 式紧凑首页：吸顶工具栏 + 单列卡片流，五个模块约一屏半内可读完 */
+/* 首页：桌面端宽屏双列布局，移动端收紧为单列 */
 
 .home-header {
   position: sticky;
   top: 0;
   z-index: 10;
-  padding-block: var(--space-1);
+  padding-block: var(--space-2);
   border-bottom: 1px solid var(--color-border);
-  background: var(--color-bg);
+  background: color-mix(in srgb, var(--color-bg) 94%, transparent);
+  backdrop-filter: blur(12px);
 }
 
 .home-header .home-header__inner {
   display: flex;
   align-items: center;
-  width: min(100% - 2 * var(--space-3), 760px);
-  gap: var(--space-2);
-  min-height: 48px;
+  width: min(100% - 2 * var(--space-4), 1160px);
+  gap: var(--space-3);
+  min-height: 56px;
 }
 
 .home-header .brand-mark {
-  font-size: var(--type-base);
+  font-size: var(--type-lg);
 }
 
 .brand-mark__short {
@@ -119,8 +120,25 @@
 }
 
 .home-main {
-  width: min(100% - 2 * var(--space-3), 760px);
-  padding-block: var(--space-3) var(--space-6);
+  width: min(100% - 2 * var(--space-4), 1160px);
+  padding-block: var(--space-4) var(--space-6);
+}
+
+/* 桌面端：轮播与常用服务并排，进度与地图并排，充分利用宽屏 */
+@media (min-width: 900px) {
+  .home-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: var(--space-4) var(--space-5);
+    align-items: start;
+  }
+  .home-carousel { grid-column: 1 / -1; }
+  .home-section__head .section-title { font-size: var(--type-lg); }
+}
+
+/* 桌面端轮播控制在合理高度，避免宽屏下过度拉伸 */
+@media (min-width: 900px) {
+  .home-carousel__banner .contour-banner__content { max-height: 420px; }
 }
 
 /* 轮播：外层横幅高度由媒体视口撑开，避免内部视口更高时被裁切 */
@@ -171,6 +189,31 @@
 @keyframes carousel-progress {
   to { width: 100%; }
 }
+
+/* 轮播图说明：让无上下文的图片有明确归属 */
+.home-carousel__caption {
+  position: absolute;
+  bottom: var(--space-3);
+  left: var(--space-3);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 60%;
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+.home-carousel__caption-tag {
+  align-self: flex-start;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-strong);
+  font-size: var(--type-2xs);
+  font-weight: 600;
+  text-shadow: none;
+}
+.home-carousel__caption-text { overflow: hidden; font-size: var(--type-sm); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 
 .home-carousel__controls {
   position: absolute;

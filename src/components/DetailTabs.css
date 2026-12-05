@@ -1,0 +1,44 @@
+/* 标准 Tabs：贴合顶部的下划线页签，页签常驻可见（对标主流 App 详情页） */
+.detail-tabs__bar {
+  display: flex;
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: var(--space-4);
+  overflow-x: auto;
+}
+
+.detail-tabs__bar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  flex: 0 0 auto;
+  min-height: 48px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: color var(--dur-fast), border-color var(--dur-fast);
+}
+.detail-tabs__bar button:hover { color: var(--color-text); }
+.detail-tabs__bar button.is-active { color: var(--color-accent-strong); border-bottom-color: var(--color-accent-strong); }
+
+.detail-tabs__badge {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-warm);
+  color: var(--color-accent-strong);
+  font-size: var(--type-2xs);
+  font-weight: 600;
+}
+.detail-tabs__bar button.is-active .detail-tabs__badge { background: var(--color-accent-strong); color: var(--color-on-accent); }
+
+.detail-tabs__panel { padding-top: var(--space-1); animation: detail-tab-in var(--dur-fast) var(--ease-out); }
+@keyframes detail-tab-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) { .detail-tabs__panel { animation: none; } }

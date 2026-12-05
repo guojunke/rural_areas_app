@@ -1,5 +1,5 @@
 import { assetUrl, FLOW_STAGES } from '../constant/business'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import MediaLightbox from './MediaLightbox'
 import type { MediaItem } from './media'
@@ -21,9 +21,13 @@ type Attachment = {
   url?: string
 }
 
-type ImageAttachment = Attachment & {
-  kind: 'image'
+/** 申报单位现场上传的图片，图片源为本地 blob，组件卸载时释放 */
+type UploadedImage = {
+  id: string
+  name: string
   url: string
+  size: number
+  source: 'camera' | 'gallery'
 }
 
 type ReviewDecision = 'approved' | 'rejected'
@@ -63,9 +67,16 @@ export default function ProgressFlow({
   const [reviewCommentDraft, setReviewCommentDraft] = useState('')
   const [reviewError, setReviewError] = useState('')
   const [imagePreview, setImagePreview] = useState<MediaItem | null>(null)
+  const [uploadedImages, setUploadedImages] = useState<Record<number, UploadedImage[]>>({})
+  const [uploadError, setUploadError] = useState('')
+  const [uploadSheetOpen, setUploadSheetOpen] = useState(false)
+  const cameraInputRef = useRef<HTMLInputElement>(null)
+  const galleryInputRef = useRef<HTMLInputElement>(null)
+  const objectUrls = useRef<string[]>([])
   const reviewDialogCloseRef = useRef<HTMLButtonElement>(null)
   const total = stages.length
   const percent = Math.round((Math.min(current, total) / total) * 100)
+
 
   useEffect(() => {
     if (!pendingReview) return
@@ -83,6 +94,89 @@ export default function ProgressFlow({
       document.removeEventListener('keydown', onKeyDown)
     }
   }, [pendingReview])
+
+  // 动作面板打开时锁定背景滚动，并支持 Esc 关闭
+  useEffect(() => {
+    if (!uploadSheetOpen) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setUploadSheetOpen(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [uploadSheetOpen])
+
+  // 组件卸载时释放所有本地预览地址，避免内存泄漏
+  useEffect(() => () => {
+    objectUrls.current.forEach((url) => URL.revokeObjectURL(url))
+  }, [])
+
+  const MAX_IMAGE_SIZE = 10 * 1024 * 1024
+  const MAX_IMAGE_COUNT = 9
+
+  function formatSize(bytes: number) {
+    return bytes >= 1024 * 1024
+      ? `${(bytes / 1024 / 1024).toFixed(1)} MB`
+      : `${Math.max(1, Math.round(bytes / 1024))} KB`
+  }
+
+  /** 拍照或选图共用的处理：校验类型、大小、数量后生成可预览的本地地址 */
+  function handleImages(event: ChangeEvent<HTMLInputElement>, stageIndex: number, source: 'camera' | 'gallery') {
+    const files = Array.from(event.target.files ?? [])
+    event.target.value = '' // 允许再次选择同一文件
+    if (files.length === 0) return
+
+    const existing = uploadedImages[stageIndex] ?? []
+    const room = MAX_IMAGE_COUNT - existing.length
+    if (room <= 0) {
+      setUploadError(`每个节点最多上传 ${MAX_IMAGE_COUNT} 张图片`)
+      return
+    }
+
+    const images = files.filter((file) => file.type.startsWith('image/'))
+    if (images.length === 0) {
+      setUploadError('请选择图片文件')
+      return
+    }
+    const oversized = images.find((file) => file.size > MAX_IMAGE_SIZE)
+    if (oversized) {
+      setUploadError('单张图片不能超过 10 MB')
+      return
+    }
+
+    const accepted = images.slice(0, room)
+    const next: UploadedImage[] = accepted.map((file, fileIndex) => {
+      const url = URL.createObjectURL(file)
+      objectUrls.current.push(url)
+      return {
+        id: `${Date.now()}-${stageIndex}-${fileIndex}`,
+        name: file.name || `现场照片_${source === 'camera' ? '拍照' : '图库'}_${fileIndex + 1}.jpg`,
+        url,
+        size: file.size,
+        source,
+      }
+    })
+    setUploadedImages((current) => ({ ...current, [stageIndex]: [...(current[stageIndex] ?? []), ...next] }))
+    setUploadError(images.length > room ? `已达到 ${MAX_IMAGE_COUNT} 张上限，仅添加 ${room} 张` : '')
+    // 上传后自动展开该节点的附件区，让结果立即可见
+    setExpandedStages((expanded) => new Set(expanded).add(stageIndex))
+  }
+
+  function removeImage(stageIndex: number, id: string) {
+    setUploadedImages((current) => {
+      const target = (current[stageIndex] ?? []).find((image) => image.id === id)
+      if (target) {
+        URL.revokeObjectURL(target.url)
+        objectUrls.current = objectUrls.current.filter((url) => url !== target.url)
+      }
+      return { ...current, [stageIndex]: (current[stageIndex] ?? []).filter((image) => image.id !== id) }
+    })
+    setUploadError('')
+  }
 
   function toggleAttachments(index: number) {
     setExpandedStages((expanded) => {
@@ -128,17 +222,17 @@ export default function ProgressFlow({
       <ol className="progress-flow__list">
         {stages.map((stage, index) => {
           const state = index < current ? 'done' : index === current ? 'active' : 'pending'
-          const attachments = MOCK_ATTACHMENTS[index % MOCK_ATTACHMENTS.length]
-          const imageAttachments = attachments.filter(
-            (attachment): attachment is ImageAttachment => attachment.kind === 'image' && Boolean(attachment.url),
-          )
-          const imageItems: MediaItem[] = imageAttachments.map((attachment) => ({
-            url: attachment.url,
-            kind: 'image',
-            alt: attachment.name,
-            businessType: 'progress-flow',
-            businessId: index,
-          }))
+          const mockAttachments = MOCK_ATTACHMENTS[index % MOCK_ATTACHMENTS.length]
+          const uploaded = uploadedImages[index] ?? []
+          const attachments: Attachment[] = [
+            ...mockAttachments,
+            ...uploaded.map((image) => ({
+              name: image.name,
+              description: `${image.source === 'camera' ? '现场拍照' : '图库选择'} · ${formatSize(image.size)}`,
+              kind: 'image' as const,
+              url: image.url,
+            })),
+          ]
           const expanded = expandedStages.has(index)
           const decision = reviewDecisions[index]
           const drawerId = `progress-flow-attachments-${index}`
@@ -170,31 +264,95 @@ export default function ProgressFlow({
               {showAttachments && expanded && (
                 <div className="progress-flow__drawer" id={drawerId}>
                   <ul className="progress-flow__attachments">
-                    {attachments.map((attachment) => (
-                      <li className="progress-flow__attachment" key={attachment.name}>
-                        {attachment.kind === 'image' && attachment.url ? (
-                          <button
-                            type="button"
-                            className="progress-flow__image-link"
-                            aria-label={`查看图片：${attachment.name}`}
-                            onClick={() => {
-                              const imageIndex = imageAttachments.findIndex((image) => image.name === attachment.name)
-                              setImagePreview(imageItems[imageIndex] ?? null)
-                            }}
-                          >
-                            <img src={attachment.url} alt="" />
-                          </button>
-                        ) : (
-                          <span className="progress-flow__file-icon" aria-hidden="true">PDF</span>
-                        )}
-                        <span className="progress-flow__attachment-info">
-                          <strong>{attachment.name}</strong>
-                          <small>{attachment.description}</small>
-                        </span>
-                        {attachment.kind === 'image' && <span className="progress-flow__attachment-type">图片</span>}
-                      </li>
-                    ))}
+                    {attachments.map((attachment) => {
+                      const uploadedMatch = uploaded.find((image) => image.url === attachment.url)
+                      return (
+                        <li className="progress-flow__attachment" key={attachment.name}>
+                          {attachment.kind === 'image' && attachment.url ? (
+                            <button
+                              type="button"
+                              className="progress-flow__image-link"
+                              aria-label={`查看图片：${attachment.name}`}
+                              onClick={() => setImagePreview({
+                                url: attachment.url ?? '',
+                                kind: 'image',
+                                alt: `${stages[index]} · ${attachment.name}`,
+                                businessType: 'progress-flow',
+                                businessId: index,
+                              })}
+                            >
+                              <img src={attachment.url} alt="" />
+                            </button>
+                          ) : (
+                            <span className="progress-flow__file-icon" aria-hidden="true">PDF</span>
+                          )}
+                          <span className="progress-flow__attachment-info">
+                            <strong>{attachment.name}</strong>
+                            <small>{attachment.description}</small>
+                          </span>
+                          {uploadedMatch ? (
+                            <button
+                              type="button"
+                              className="progress-flow__attachment-remove"
+                              onClick={() => removeImage(index, uploadedMatch.id)}
+                              aria-label={`删除图片：${attachment.name}`}
+                            >
+                              删除
+                            </button>
+                          ) : (
+                            attachment.kind === 'image' && <span className="progress-flow__attachment-type">图片</span>
+                          )}
+                        </li>
+                      )
+                    })}
                   </ul>
+                </div>
+              )}
+              {state === 'active' && showAttachments && (
+                <div className="progress-flow__upload">
+                  <div className="progress-flow__upload-head">
+                    <span className="progress-flow__upload-title">现场照片</span>
+                    <span className="progress-flow__upload-count tabular">{uploaded.length}/{MAX_IMAGE_COUNT}</span>
+                  </div>
+                  <div className="progress-flow__upload-grid">
+                    {uploaded.map((image) => (
+                      <span className="progress-flow__photo" key={image.id}>
+                        <button
+                          type="button"
+                          className="progress-flow__photo-thumb"
+                          aria-label={`查看图片：${image.name}`}
+                          onClick={() => setImagePreview({
+                            url: image.url,
+                            kind: 'image',
+                            alt: image.name,
+                            businessType: 'progress-flow',
+                            businessId: index,
+                          })}
+                        >
+                          <img src={image.url} alt="" />
+                        </button>
+                        <button
+                          type="button"
+                          className="progress-flow__photo-remove"
+                          onClick={() => removeImage(index, image.id)}
+                          aria-label={`删除图片：${image.name}`}
+                        >×</button>
+                      </span>
+                    ))}
+                    {uploaded.length < MAX_IMAGE_COUNT && (
+                      <button
+                        type="button"
+                        className="progress-flow__photo-add"
+                        onClick={() => setUploadSheetOpen(true)}
+                        aria-label="添加现场照片"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+                          <path d="M12 5v14M5 12h14" />
+                        </svg>
+                      </button>
+                    )}
+                  </div>
+                  {uploadError && <p className="progress-flow__upload-error" role="alert">{uploadError}</p>}
                 </div>
               )}
               {state === 'active' && (
@@ -309,11 +467,61 @@ export default function ProgressFlow({
           document.body,
         )
       )}
-      {imagePreview && (
-        <MediaLightbox
-          item={imagePreview}
-          onClose={() => setImagePreview(null)}
-        />
+      {uploadSheetOpen && (
+        createPortal(
+          <div className="progress-flow__sheet-backdrop" onClick={() => setUploadSheetOpen(false)}>
+            <div
+              className="progress-flow__sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-label="添加现场照片"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="progress-flow__sheet-head">
+                <strong>添加现场照片</strong>
+                <span>单张不超过 10 MB，最多 9 张</span>
+              </div>
+              <button
+                type="button"
+                className="progress-flow__sheet-item is-camera"
+                onClick={() => { setUploadSheetOpen(false); cameraInputRef.current?.click() }}
+              >
+                拍照
+              </button>
+              <button
+                type="button"
+                className="progress-flow__sheet-item"
+                onClick={() => { setUploadSheetOpen(false); galleryInputRef.current?.click() }}
+              >
+                从图库选择
+              </button>
+              <button type="button" className="progress-flow__sheet-cancel" onClick={() => setUploadSheetOpen(false)}>取消</button>
+            </div>
+          </div>,
+          document.body,
+        )
+      )}
+      <input
+        ref={cameraInputRef}
+        className="progress-flow__file-input"
+        type="file"
+        accept="image/*"
+        capture="environment"
+        multiple
+        aria-label="拍照上传"
+        onChange={(event) => { void handleImages(event, current, 'camera') }}
+      />
+      <input
+        ref={galleryInputRef}
+        className="progress-flow__file-input"
+        type="file"
+        accept="image/*"
+        multiple
+        aria-label="从图库上传"
+        onChange={(event) => { void handleImages(event, current, 'gallery') }}
+      />
+      {imagePreview !== null && (
+        <MediaLightbox item={imagePreview} onClose={() => setImagePreview(null)} />
       )}
     </div>
   )
