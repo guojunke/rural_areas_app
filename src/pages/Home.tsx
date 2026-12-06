@@ -7,10 +7,24 @@ import UserEntry from '../components/UserEntry'
 import MediaCarousel from '../components/MediaCarousel'
 import ProgressBars from '../components/ProgressBars'
 import { SECTION_MODE, SECTION_TARGET_TENDER_ID } from '../constant/business'
+import { countNodeApprovals } from '../services/nodeApprovals'
+import { countSupervisorNotices } from '../services/supervisorNotices'
 import './Home.css'
 
-// 两个信息入口：标段入口按模式切换（总览 / 指定标段详情）；文件类入口已移至知识库
-const infoEntries = [
+type InfoEntry = {
+  key: string
+  label: string
+  /** 窄屏四列时使用的短标签，避免长标题折行；无障碍名称仍用全称 */
+  shortLabel?: string
+  ariaLabel?: string
+  icon: string
+  to: string
+  /** 待办角标的数据来源，审批与通知单共用一套渲染 */
+  badgeKey?: 'approvals' | 'notices'
+}
+
+// 常用服务入口：标段入口按模式切换（总览 / 指定标段详情）；文件类入口已移至知识库
+const infoEntries: InfoEntry[] = [
   { key: 'project', label: '项目信息', icon: 'project', to: '/projects' },
   {
     key: 'section',
@@ -18,9 +32,20 @@ const infoEntries = [
     icon: 'section',
     to: SECTION_MODE === 'single' ? `/tenders/${SECTION_TARGET_TENDER_ID}` : '/tenders',
   },
+  { key: 'construction-log', label: '施工日志', icon: 'construction-log', to: '/work-logs/construction' },
+  { key: 'supervision-log', label: '监理日志', icon: 'supervision-log', to: '/work-logs/supervision' },
+  { key: 'approval', label: '关键节点审批', shortLabel: '节点审批', ariaLabel: '监理施工关键节点审批', icon: 'approval', to: '/approvals', badgeKey: 'approvals' },
+  { key: 'notice', label: '监理通知单', shortLabel: '通知单', ariaLabel: '监理通知单', icon: 'notice-order', to: '/notices', badgeKey: 'notices' },
 ]
 
+const BADGE_LABELS = { approvals: '待审批', notices: '待处理' }
+
 export default function Home() {
+  const badgeCounts = {
+    approvals: countNodeApprovals().pending,
+    notices: countSupervisorNotices().todo,
+  }
+
   useEffect(() => {
     // 触屏设备标记 is-touch：阻止 :hover 在点击后粘成选中态
     function markTouch(event: PointerEvent) {
@@ -72,9 +97,23 @@ export default function Home() {
           <div className="info-panel">
             <div className="info-entries">
               {infoEntries.map((entry) => (
-                <Link key={entry.key} to={entry.to} className="info-entry" aria-label={entry.label}>
-                  <span className="info-entry__icon"><QuickIcon name={entry.icon} /></span>
-                  <span className="info-entry__label">{entry.label}</span>
+                <Link key={entry.key} to={entry.to} className="info-entry" aria-label={entry.ariaLabel ?? entry.label}>
+                  <span className="info-entry__icon">
+                    <QuickIcon name={entry.icon} />
+                    {entry.badgeKey && badgeCounts[entry.badgeKey] > 0 && (
+                      <span className="info-entry__badge tabular" aria-label={`${badgeCounts[entry.badgeKey]} 条${BADGE_LABELS[entry.badgeKey]}`}>
+                        {badgeCounts[entry.badgeKey]}
+                      </span>
+                    )}
+                  </span>
+                  <span className="info-entry__label">
+                    {entry.shortLabel ? (
+                      <>
+                        <span className="info-entry__label-full">{entry.label}</span>
+                        <span className="info-entry__label-short">{entry.shortLabel}</span>
+                      </>
+                    ) : entry.label}
+                  </span>
                 </Link>
               ))}
             </div>

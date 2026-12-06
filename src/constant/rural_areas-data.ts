@@ -122,17 +122,6 @@ export interface NoticeTypeDictRow {
   gmt_create: string;
 }
 
-/** 现场影音 */
-export interface VideoRow {
-  id: number;
-  title: string;
-  type: string | null;
-  remark: string | null;
-  gmt_create: string;
-  gmt_modified: string;
-  is_deleted: number;
-}
-
 /** 上传附件 */
 export interface FileAttachmentRow {
   id: number;
@@ -337,27 +326,6 @@ export const noticeTypeDictRows: NoticeTypeDictRow[] = [
   { id: 5, name: '验收通知', gmt_create: '2026-11-24 22:39:38' },
 ];
 
-export const videoRows: VideoRow[] = [
-  {
-    id: 1,
-    title: '联调影音-1795532235750',
-    type: '现场视频及图片',
-    remark: '联调',
-    gmt_create: '2026-11-24 22:57:20',
-    gmt_modified: '2026-11-24 22:57:22',
-    is_deleted: 1,
-  },
-  {
-    id: 2,
-    title: '111',
-    type: '施工技术及要求',
-    remark: '1111',
-    gmt_create: '2026-11-30 19:36:56',
-    gmt_modified: '2026-11-30 19:36:56',
-    is_deleted: 0,
-  },
-];
-
 export const fileAttachmentRows: FileAttachmentRow[] = [
   {
     id: 4,
@@ -388,16 +356,6 @@ export const fileAttachmentRows: FileAttachmentRow[] = [
     file_size: 3882041,
     content_type: 'application/zip',
     gmt_create: '2026-11-30 19:36:27',
-  },
-  {
-    id: 7,
-    business_type: 'video',
-    business_id: 2,
-    file_name: '6637f4756765135943eb770b36e70a52_9371a83ad76344e3a4c4b96a89e4a979.jpeg',
-    stored_path: 'video/2026-11/6637f4756765135943eb770b36e70a52_9371a83ad76344e3a4c4b96a89e4a979.jpeg',
-    file_size: 770367,
-    content_type: 'image/jpeg',
-    gmt_create: '2026-11-30 19:36:56',
   },
 ];
 
@@ -494,7 +452,6 @@ export const DB_DATA = {
   daily_paper: dailyPaperRows,
   notice: noticeRows,
   notice_type_dict: noticeTypeDictRows,
-  video: videoRows,
   file_attachment: fileAttachmentRows,
   sys_role: sysRoleRows,
   sys_user: sysUserRows,
@@ -512,7 +469,6 @@ export const TABLE_LABELS: Record<TableName, string> = {
   daily_paper: '日进度报告',
   notice: '通知单',
   notice_type_dict: '通知单类型字典',
-  video: '现场影音',
   file_attachment: '上传附件',
   sys_role: '角色',
   sys_user: '后台用户',
@@ -555,10 +511,6 @@ export const FIELD_LABELS: Record<TableName, Record<string, string>> = {
     gmt_create: '创建时间', gmt_modified: '更新时间', is_deleted: '已删除',
   },
   notice_type_dict: { id: 'ID', name: '类型名称', gmt_create: '创建时间' },
-  video: {
-    id: 'ID', title: '标题', type: '类型', remark: '备注',
-    gmt_create: '创建时间', gmt_modified: '更新时间', is_deleted: '已删除',
-  },
   file_attachment: {
     id: 'ID', business_type: '业务类型', business_id: '业务记录ID', file_name: '文件名',
     stored_path: '存储路径', file_size: '文件大小', content_type: 'MIME类型', gmt_create: '上传时间',
@@ -599,10 +551,8 @@ export const PROGRESS_ITEMS_BY_TYPE: Record<string, string[]> = {
 export const NOTICE_TYPES = ['开工通知', '整改通知', '停工通知', '复工通知', '验收通知'] as const;
 /** 标段资料类型 */
 export const TENDER_DATA_TYPES = ['开工资料', '过程资料', '竣工资料', '付款资料', '验收资料'] as const;
-/** 影音类型 */
-export const VIDEO_TYPES = ['施工技术及要求', '现场视频及图片'] as const;
 /** 附件业务类型（已出现值） */
-export const BUSINESS_TYPES = ['project_type_icon', 'tender_data', 'video', 'notice', 'daily_paper'] as const;
+export const BUSINESS_TYPES = ['project_type_icon', 'tender_data', 'notice', 'daily_paper'] as const;
 
 // ============================================================
 // 五、常用查询辅助

@@ -5,6 +5,7 @@ import EmptyState from '../components/EmptyState'
 import QuickIcon from '../components/QuickIcon'
 import { DB_DATA, alive, progressOf } from '../constant/rural_areas-data'
 import { ENGINEERING_TYPE_LABELS, engineeringTypeIcon, engineeringTypeLabel } from '../constant/business'
+import { averageProgress } from '../services/progress'
 import './ListPage.css'
 
 export default function Engineering() {
@@ -47,10 +48,7 @@ export default function Engineering() {
       ) : (
         <ul className="list-page__cards">
           {rows.map((row) => {
-            const steps = progressOf(row.id)
-            const progress = steps.length
-              ? Math.round(steps.reduce((sum, item) => sum + (item.total_num ?? 0), 0) / steps.length)
-              : 0
+            const progress = averageProgress(progressOf(row.id).map((step) => step.total_num))
             return (
               <li key={row.id}>
                 <Link to={`/engineering/${row.id}`} className="list-card panel eng-card">

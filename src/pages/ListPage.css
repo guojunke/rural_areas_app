@@ -89,6 +89,22 @@
 .eng-card__fill { display: block; height: 100%; border-radius: inherit; background: var(--color-accent); }
 .eng-card__value { flex: none; color: var(--color-accent-strong); font-size: var(--type-xs); font-weight: 700; }
 
+/* 列表页辅助信息：左侧说明、右侧次级入口 */
+.list-page__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  color: var(--color-muted);
+  font-size: var(--type-xs);
+}
+
+.list-page__tools a {
+  color: var(--color-accent-strong);
+}
+
 .list-page__filter {
   display: flex;
   flex-wrap: wrap;
@@ -104,6 +120,7 @@
   background: var(--color-surface);
   color: var(--color-text);
   font-size: var(--type-xs);
+  white-space: nowrap;
 }
 
 .list-page__filter button.is-active {

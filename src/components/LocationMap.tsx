@@ -1,54 +1,43 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DB_DATA, alive } from '../constant/rural_areas-data'
 import { engineeringTypeLabel } from '../constant/business'
+import { hasAMapKey, loadAMap } from '../services/amap'
+import { engineeringPosition, type GeoPosition } from '../services/position'
 import './LocationMap.css'
 
-// Key 从环境变量读取：.env.local 中 VITE_AMAP_KEY
-const AMapKey = (import.meta.env.VITE_AMAP_KEY ?? '').trim()
-const hasKey = AMapKey.length > 0
-
-type EngineeringPoint = {
-  id: number
+export type MapPoint = {
+  id: number | string
   name: string
   type: string
   lng: number
   lat: number
 }
 
-declare global {
-  interface Window {
-    AMap?: any
-  }
-}
-
-function loadAMap(): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (window.AMap) { resolve(); return }
-    const existing = document.getElementById('amap-js')
-    if (existing) {
-      existing.addEventListener('load', () => resolve(), { once: true })
-      existing.addEventListener('error', () => reject(new Error('高德地图脚本加载失败')), { once: true })
-      return
-    }
-    const script = document.createElement('script')
-    script.id = 'amap-js'
-    // 必须加载 Geolocation 插件，否则右下角定位控件不存在
-    script.src = `https://webapi.amap.com/maps?v=2.0&key=${encodeURIComponent(AMapKey)}&plugin=AMap.Geolocation`
-    script.onload = () => resolve()
-    script.onerror = () => reject(new Error('高德地图脚本加载失败'))
-    document.head.appendChild(script)
-  })
+type LocationMapProps = {
+  /** 不传时展示首页全部工程点位（含本机更新记录） */
+  points?: MapPoint[]
+  center?: [number, number]
+  zoom?: number
+  /** 初始化后是否自动定位到设备当前位置 */
+  autoLocate?: boolean
+  /** 定位后是否在东侧 500 米补充演示星标（首页保留，详情页关闭） */
+  showNearbyStar?: boolean
+  showLocateControl?: boolean
+  onLocate?: (position: GeoPosition) => void
+  compact?: boolean
+  ariaLabel?: string
 }
 
 /** 从工程量提取有效坐标点（longitude 经度 / dimension 纬度） */
-function collectPoints(): EngineeringPoint[] {
+function collectPoints(): MapPoint[] {
   return alive(DB_DATA.project_type)
-    .map((row) => {
-      const lng = Number(row.longitude)
-      const lat = Number(row.dimension)
-      return { id: row.id, name: row.name, type: row.type, lng, lat }
+    .map((row): MapPoint | null => {
+      const position = engineeringPosition(row)
+      return position
+        ? { id: row.id, name: row.name, type: row.type, lng: position.lng, lat: position.lat }
+        : null
     })
-    .filter((point) => Number.isFinite(point.lng) && Number.isFinite(point.lat) && point.lng !== 0 && point.lat !== 0)
+    .filter((point): point is MapPoint => point !== null)
 }
 
 /** 沿指定方位计算地表距离后的经纬度坐标 */
@@ -79,18 +68,31 @@ const STAR_ICON = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
    </svg>`,
 )}`
 
-export default function LocationMap() {
+/** 首页位置服务与工程详情共用的地图：点位、视野、定位行为均可由调用方配置 */
+export default function LocationMap({
+  points,
+  center,
+  zoom,
+  autoLocate = true,
+  showNearbyStar = true,
+  showLocateControl = true,
+  onLocate,
+  compact = false,
+  ariaLabel = '工程点位与当前位置地图',
+}: LocationMapProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<any>(null)
   const geolocationRef = useRef<any>(null)
   const nearbyStarRef = useRef<any>(null)
   const [visible, setVisible] = useState(false)
-  const [mapState, setMapState] = useState<'idle' | 'loading' | 'ready' | 'error'>(hasKey ? 'idle' : 'error')
+  const [mapState, setMapState] = useState<'idle' | 'loading' | 'ready' | 'error'>(hasAMapKey ? 'idle' : 'error')
   const [locating, setLocating] = useState(false)
-  // 静态数据源，用 useMemo 稳定引用
-  const points = useMemo(() => collectPoints(), [])
+  // 静态数据源或未传点位时只计算一次；调用方传入的点位数组请用 useMemo 稳定引用
+  const currentPoints = useMemo(() => points ?? collectPoints(), [points])
+  const [centerLng, centerLat] = center ?? [113.49, 32.98]
+  const mapZoom = zoom ?? 12
 
-  /** 调用高德定位插件锁定当前位置；失败时给出可重试提示 */
+  /** 调用高德定位插件锁定当前位置；失败时回到工程点位视野 */
   const locateCurrent = useCallback(() => {
     const geolocation = geolocationRef.current
     const map = mapRef.current
@@ -101,13 +103,17 @@ export default function LocationMap() {
     getPosition.call(geolocation, (status: string, result: any) => {
       setLocating(false)
       if (status !== 'complete' || !result?.position) {
-        if (points.length > 0) map.setFitView()
+        if (currentPoints.length > 0) map.setFitView()
         return
       }
       const position = result.position
+      if (!Number.isFinite(position.lng) || !Number.isFinite(position.lat)) return
       map.setCenter([position.lng, position.lat])
       map.setZoom(14)
+      onLocate?.({ lng: position.lng, lat: position.lat })
       nearbyStarRef.current?.setMap(null)
+      nearbyStarRef.current = null
+      if (!showNearbyStar) return
       const nearbyPosition = offsetCoordinates(position.lng, position.lat, 500, 90)
       const markerSize = 20
       const nearbyStar = new window.AMap.Marker({
@@ -124,7 +130,7 @@ export default function LocationMap() {
       })
       nearbyStarRef.current = nearbyStar
     })
-  }, [points])
+  }, [currentPoints, showNearbyStar, onLocate])
 
   // 进入可视区域才初始化地图
   useEffect(() => {
@@ -144,7 +150,7 @@ export default function LocationMap() {
   }, [])
 
   useEffect(() => {
-    if (!visible || !hasKey || !containerRef.current || mapRef.current) return
+    if (!visible || !hasAMapKey || !containerRef.current || mapRef.current) return
     let cancelled = false
     setMapState('loading')
 
@@ -153,15 +159,15 @@ export default function LocationMap() {
         if (cancelled || !containerRef.current || !window.AMap || mapRef.current) return
         const AMap = window.AMap
         const map = new AMap.Map(containerRef.current, {
-          zoom: 12,
-          center: [113.49, 32.98],
+          zoom: mapZoom,
+          center: [centerLng, centerLat],
         })
         mapRef.current = map
         setMapState('ready')
 
         const infoWindow = new AMap.InfoWindow({ isCustom: true, offset: new AMap.Pixel(0, -28) })
 
-        for (const point of points) {
+        for (const point of currentPoints) {
           const marker = new AMap.Marker({
             position: [point.lng, point.lat],
             map,
@@ -178,19 +184,18 @@ export default function LocationMap() {
           })
         }
 
-        // 右下角"锁定当前位置"控件：高德 Geolocation 插件自带 UI
+        // 右下角定位控件：高德 Geolocation 插件提供定位能力，按钮自绘以保持主题一致
         const geolocation = new AMap.Geolocation({
           enableHighAccuracy: true,
           timeout: 10000,
           maximumAge: 0,
-          showButton: false, // 用自绘按钮替代，样式与主题一致且位置稳定
+          showButton: false,
           showMarker: true,
         })
         map.addControl(geolocation)
         geolocationRef.current = geolocation
 
-        // 初始化后自动定位一次；失败时提示用户点击右下角按钮重试
-        locateCurrent()
+        if (autoLocate) locateCurrent()
       })
       .catch(() => { if (!cancelled) setMapState('error') })
 
@@ -200,13 +205,14 @@ export default function LocationMap() {
       nearbyStarRef.current = null
       mapRef.current?.destroy?.()
       mapRef.current = null
+      geolocationRef.current = null
     }
-  }, [visible, points, locateCurrent])
+  }, [visible, currentPoints, centerLng, centerLat, mapZoom, autoLocate, locateCurrent])
 
   return (
-    <div className="location-map">
-      <div className="location-map__canvas" ref={containerRef} aria-label="工程点位与当前位置地图">
-        {!hasKey ? (
+    <div className={`location-map${compact ? ' location-map--compact' : ''}`}>
+      <div className="location-map__canvas" ref={containerRef} aria-label={ariaLabel}>
+        {!hasAMapKey ? (
           <div className="location-map__fallback" role="status">
             <div className="location-map__grid" aria-hidden="true" />
             <span className="location-map__pin" aria-hidden="true" />
@@ -223,8 +229,7 @@ export default function LocationMap() {
           </div>
         ) : null}
 
-        {/* 右下角"锁定当前位置"按钮：自绘，位置稳定且不受高德 UI 隐藏影响 */}
-        {hasKey && mapState === 'ready' && (
+        {hasAMapKey && showLocateControl && mapState === 'ready' && (
           <button
             type="button"
             className={`location-map__locate${locating ? ' is-locating' : ''}`}

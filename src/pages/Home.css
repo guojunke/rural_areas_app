@@ -155,6 +155,8 @@
     align-items: start;
   }
   .home-carousel { grid-column: 1 / -1; }
+  /* 常用服务 4 个一排、左对齐；位置服务跨整行补下方空栏 */
+  #map { grid-column: 1 / -1; }
   .home-section__head .section-title { font-size: var(--type-lg); }
 }
 
@@ -344,36 +346,58 @@
 
 .info-entries {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  justify-content: start;
   padding: var(--space-2);
 }
 
 .info-entry {
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: 72px;
+  min-height: 96px;
   padding: var(--space-2) 2px;
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--color-text);
+  text-align: center;
   cursor: pointer;
 }
 
 .info-entry__icon {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  flex: none;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   background: var(--color-surface-warm);
   color: var(--color-accent-strong);
   transition:
     background-color var(--dur-fast) var(--ease-out),
     color var(--dur-fast) var(--ease-out);
+}
+
+.info-entry__badge {
+  position: absolute;
+  top: -5px;
+  right: -7px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border: 2px solid var(--color-surface);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 /* hover 只在真有悬停能力的设备生效；触屏由 .is-touch 兜底，点击后不粘选中色 */
@@ -385,13 +409,19 @@
 }
 
 .info-entry__icon svg {
-  width: 21px;
-  height: 21px;
+  width: 23px;
+  height: 23px;
 }
 
 .info-entry__label {
-  font-size: var(--type-xs);
+  font-size: var(--type-sm);
   font-weight: 500;
+  white-space: nowrap;
+}
+
+/* 全称默认显示；窄屏四列时改用短标签，避免 6 字标题被挤折行 */
+.info-entry__label-short {
+  display: none;
 }
 
 /* 整体进度：三行纯进度条，无环形图、无筛选 */
@@ -538,8 +568,10 @@
     padding: 0;
   }
 
+  /* 所有视口统一四个一行：第 5 个自动换行并左对齐 */
   .info-entries {
-    gap: 2px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
     padding: var(--space-1);
   }
 
@@ -549,8 +581,8 @@
   }
 
   .info-entry {
-    min-height: 66px;
-    gap: var(--space-2);
+    min-height: 76px;
+    gap: 6px;
     padding: 6px 0;
   }
 
@@ -565,8 +597,11 @@
   }
 
   .info-entry__label {
-    font-size: var(--type-2xs);
+    font-size: var(--type-xs);
   }
+
+  .info-entry__label-full { display: none; }
+  .info-entry__label-short { display: inline; }
 
   .progress-list {
     padding: var(--space-2);

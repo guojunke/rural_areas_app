@@ -1,0 +1,190 @@
+/* 工程图片：位置区块下方的上传与回显区域 */
+.eng-photos {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.eng-photos__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.eng-photos__head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--type-lg);
+}
+
+.eng-photos__badge {
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-warm);
+  color: var(--color-accent-strong);
+  font-size: var(--type-2xs);
+}
+
+.eng-photos__add {
+  min-height: 36px;
+  margin-left: auto;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-accent-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-accent-strong);
+  font-size: var(--type-xs);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.eng-photos__add:hover { background: var(--color-surface-warm); }
+.eng-photos__add:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.eng-photos__hint {
+  margin: 0 0 var(--space-3);
+  color: var(--color-muted);
+  font-size: var(--type-xs);
+  line-height: 1.6;
+}
+
+.eng-photos__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eng-photos__item {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.eng-photos__thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-warm);
+  cursor: pointer;
+}
+
+.eng-photos__thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.eng-photos__thumb:hover img { transform: scale(1.04); }
+.eng-photos__thumb:focus-visible { outline: 2px solid var(--color-accent-strong); outline-offset: 2px; }
+
+.eng-photos__caption {
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: var(--type-2xs);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.eng-photos__remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.eng-photos__remove:hover { background: rgba(0, 0, 0, 0.78); }
+.eng-photos__remove:focus-visible { outline: 2px solid var(--color-accent-strong); outline-offset: 2px; }
+
+.eng-photos__notice {
+  margin: var(--space-3) 0 0;
+  color: var(--color-accent-strong);
+  font-size: var(--type-xs);
+  line-height: 1.6;
+}
+
+.eng-photos__notice.is-error { color: var(--color-error); }
+
+/* 拍照 / 图库选择动作面板 */
+.eng-photos__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: var(--space-4);
+  background: rgba(0, 0, 0, 0.42);
+  animation: eng-photos-fade var(--dur-fast) var(--ease-out);
+}
+
+.eng-photos__sheet {
+  width: min(420px, 100%);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.18);
+}
+
+.eng-photos__sheet-head {
+  display: grid;
+  gap: 4px;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+
+.eng-photos__sheet-head strong { font-family: var(--font-display); font-size: var(--type-base); }
+.eng-photos__sheet-head span { color: var(--color-muted); font-size: var(--type-2xs); }
+
+.eng-photos__sheet-item,
+.eng-photos__sheet-cancel {
+  width: 100%;
+  min-height: 46px;
+  margin-bottom: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-warm);
+  color: var(--color-text);
+  font-size: var(--type-sm);
+  cursor: pointer;
+}
+
+.eng-photos__sheet-item:first-of-type { border-color: var(--color-accent-strong); color: var(--color-accent-strong); }
+.eng-photos__sheet-item:hover,
+.eng-photos__sheet-cancel:hover { border-color: var(--color-accent-strong); }
+.eng-photos__sheet-cancel { margin-bottom: 0; background: var(--color-surface); }
+
+.eng-photos__file-input { display: none; }
+
+@keyframes eng-photos-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 600px) {
+  .eng-photos__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+  .eng-photos__add { margin-left: 0; }
+}

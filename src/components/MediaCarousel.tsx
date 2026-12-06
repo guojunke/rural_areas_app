@@ -4,7 +4,7 @@ import MediaLightbox from './MediaLightbox'
 import { latestMedia, type MediaItem } from './media'
 import './MediaCarousel.css'
 
-/** 施工进度媒体轮播：3 条最新图片/视频，无文字，点击放大播放 */
+/** 施工进度媒体轮播：取最新图片/视频（最多 3 条），无文字，点击放大播放 */
 export default function MediaCarousel() {
   const media: MediaItem[] = latestMedia(3)
   const [active, setActive] = useState(0)

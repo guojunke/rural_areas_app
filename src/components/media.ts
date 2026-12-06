@@ -15,7 +15,6 @@ export function latestMedia(limit = 3): MediaItem[] {
   const businessLabels: Record<string, string> = {
     project_type_icon: '工程量',
     tender_data: '标段资料',
-    video: '现场影音',
     notice: '通知单',
     daily_paper: '日报',
   }
@@ -27,7 +26,8 @@ export function latestMedia(limit = 3): MediaItem[] {
   }
 
   return alive(DB_DATA.file_attachment)
-    .filter((row) => /^image\//i.test(row.content_type ?? '') || /^video\//i.test(row.content_type ?? ''))
+    .filter((row) => row.business_type !== 'video'
+      && (/^image\//i.test(row.content_type ?? '') || /^video\//i.test(row.content_type ?? '')))
     .sort((a, b) => b.gmt_create.localeCompare(a.gmt_create))
     .slice(0, limit)
     .map((row) => {
@@ -36,9 +36,7 @@ export function latestMedia(limit = 3): MediaItem[] {
         ? alive(DB_DATA.project_type).find((item) => item.id === row.business_id)?.name
         : row.business_type === 'tender_data'
           ? alive(DB_DATA.tender_data).find((item) => item.id === row.business_id)?.title
-          : row.business_type === 'video'
-            ? alive(DB_DATA.video).find((item) => item.id === row.business_id)?.title
-            : undefined
+          : undefined
       const label = businessLabels[row.business_type] ?? '媒体'
       return {
         url: assetUrl(row.stored_path),

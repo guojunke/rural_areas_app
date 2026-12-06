@@ -27,7 +27,6 @@ export default function ProjectDetail() {
   const tenders = byField(DB_DATA.tender, 'project_id', project.id).filter((row) => row.is_deleted !== 1)
   const engineerings = byField(DB_DATA.project_type, 'project_id', project.id).filter((row) => row.is_deleted !== 1)
   const tenderData = byField(DB_DATA.tender_data, 'project_id', project.id).filter((row) => row.is_deleted !== 1)
-  const videos = alive(DB_DATA.video)
 
   const tenderItems: SubItem[] = tenders.map((row) => ({
     key: `tender-${row.id}`,
@@ -51,14 +50,7 @@ export default function ProjectDetail() {
     to: `/tenders/${row.tender_id ?? ''}`,
     icon: 'notice',
   }))
-  const videoItems: SubItem[] = videos.map((row) => ({
-    key: `video-${row.id}`,
-    title: row.title,
-    subtitle: `${row.type ?? '未分类'} · ${row.remark ?? ''}`.trim(),
-    icon: 'map',
-  }))
-
-  const relatedTotal = tenderItems.length + engineeringItems.length + documentItems.length + videoItems.length
+  const relatedTotal = tenderItems.length + engineeringItems.length + documentItems.length
 
   const tabs: DetailTab[] = [
     {
@@ -87,7 +79,6 @@ export default function ProjectDetail() {
           <SubContentList title="下属标段" items={tenderItems} emptyText="该项目暂无标段" />
           <SubContentList title="工程量" items={engineeringItems} emptyText="该项目暂无工程量" />
           <SubContentList title="标段资料" items={documentItems} emptyText="暂无标段资料" />
-          <SubContentList title="现场影音" items={videoItems} emptyText="暂无现场影音" />
         </div>
       ),
     },

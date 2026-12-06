@@ -35,6 +35,12 @@ const paths: Record<string, ReactNode> = {
       <path d="M9 4.5v13M15 6.5v13" />
     </>
   ),
+  navigation: (
+    <>
+      <path d="M20.5 3.5 3.5 10.8l7.2 2.5 2.5 7.2z" />
+      <path d="m10.7 13.3 9.8-9.8" />
+    </>
+  ),
   user: (
     <>
       <circle cx="12" cy="8" r="3.5" />
@@ -69,6 +75,33 @@ const paths: Record<string, ReactNode> = {
     <>
       <path d="M5 4.5h6a2 2 0 0 1 2 2V20a2 2 0 0 0-2-1.5H5z" />
       <path d="M19 4.5h-6a2 2 0 0 0-2 2V20a2 2 0 0 1 2-1.5h6z" />
+    </>
+  ),
+  'construction-log': (
+    <>
+      <path d="M6 3.5h9l4 4v13H6z" />
+      <path d="M14.5 3.5v4H19M9 12h5M9 16h7" />
+    </>
+  ),
+  'supervision-log': (
+    <>
+      <path d="M12 3.5 4.5 6.5v5c0 4.6 3 7.8 7.5 9 4.5-1.2 7.5-4.4 7.5-9v-5z" />
+      <path d="m8.5 12 2.5 2.5 4.5-5" />
+    </>
+  ),
+  approval: (
+    <>
+      <path d="M6 3.5h9l4 4v13H6z" />
+      <path d="M14.5 3.5v4H19M9 11.5h6M9 15h4" />
+      <path d="m13.5 15 1.5 1.5 2.8-3" />
+    </>
+  ),
+  'notice-order': (
+    <>
+      <path d="M6 3.5h9l4 4v13H6z" />
+      <path d="M14.5 3.5v4H19M9 11h6M9 14.5h3" />
+      <circle cx="16.5" cy="17" r="2.5" />
+      <path d="m15.4 17.1 0.9 0.9 1.6-1.7" />
     </>
   ),
 }

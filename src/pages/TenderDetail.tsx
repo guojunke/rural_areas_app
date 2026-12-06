@@ -6,6 +6,7 @@ import DetailTabs, { type DetailTab } from '../components/DetailTabs'
 import SubContentList from '../components/SubContentList'
 import { DB_DATA, alive, byField } from '../constant/rural_areas-data'
 import { engineeringTypeLabel } from '../constant/business'
+import { engineeringDetailPath } from '../router/paths'
 import type { SubItem } from '../components/SubContentList'
 import './ListPage.css'
 import './EngineeringDetail.css'
@@ -27,14 +28,13 @@ export default function TenderDetail() {
   const project = alive(DB_DATA.project).find((row) => row.id === tender.project_id)
   const engineerings = byField(DB_DATA.project_type, 'tender_id', tender.id).filter((row) => row.is_deleted !== 1)
   const tenderData = byField(DB_DATA.tender_data, 'tender_id', tender.id).filter((row) => row.is_deleted !== 1)
-  const videos = alive(DB_DATA.video)
 
   const engineeringItems: SubItem[] = engineerings.map((row) => ({
     key: `engineering-${row.id}`,
     title: row.name,
     subtitle: `${engineeringTypeLabel(row.type)} · ${row.standards ?? '规格未填'}`,
     meta: row.contract_price != null ? `${row.contract_price.toFixed(2)} 元` : undefined,
-    to: `/engineering/${row.id}`,
+    to: engineeringDetailPath(row.id, tender.id),
     icon: 'road',
   }))
   const documentItems: SubItem[] = tenderData.map((row) => ({
@@ -43,14 +43,7 @@ export default function TenderDetail() {
     subtitle: `${row.type ?? '未分类'} · ${row.remark ?? ''}`.trim(),
     icon: 'notice',
   }))
-  const videoItems: SubItem[] = videos.map((row) => ({
-    key: `video-${row.id}`,
-    title: row.title,
-    subtitle: `${row.type ?? '未分类'} · ${row.remark ?? ''}`.trim(),
-    icon: 'map',
-  }))
-
-  const relatedTotal = engineeringItems.length + documentItems.length + videoItems.length
+  const relatedTotal = engineeringItems.length + documentItems.length
 
   const tabs: DetailTab[] = [
     {
@@ -78,7 +71,6 @@ export default function TenderDetail() {
         <div className="detail-tab-stack">
           <SubContentList title="工程量" items={engineeringItems} emptyText="该标段暂无工程量" />
           <SubContentList title="标段资料" items={documentItems} emptyText="暂无标段资料" />
-          <SubContentList title="现场影音" items={videoItems} emptyText="暂无现场影音" />
         </div>
       ),
     },

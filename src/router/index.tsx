@@ -5,8 +5,8 @@ import Login from '../pages/Login'
 import NotFound from '../pages/NotFound'
 import PageFallback from './PageFallback'
 import {
-  Search, Knowledge, Projects, ProjectDetail, Tenders, TenderDetail,
-  Engineering, EngineeringDetail, Documents, DocumentDetail,
+  Search, Knowledge, Projects, ProjectDetail,   Tenders, TenderDetail, TenderEngineering,
+  Engineering, EngineeringDetail, Documents, DocumentDetail, WorkLogs, Approvals, Notices,
 } from './lazyPages'
 
 function withSuspense(element: ReactNode) {
@@ -22,11 +22,16 @@ export const routes: RouteObject[] = [
   { path: '/projects/:id', element: withSuspense(<ProjectDetail />) },
   { path: '/tenders', element: withSuspense(<Tenders />) },
   { path: '/tenders/:id', element: withSuspense(<TenderDetail />) },
+  { path: '/tenders/:id/engineering', element: withSuspense(<TenderEngineering />) },
   { path: '/engineering', element: withSuspense(<Engineering />) },
   { path: '/engineering/:id', element: withSuspense(<EngineeringDetail />) },
   { path: '/policies', element: withSuspense(<Documents kind="policy" />) },
   { path: '/standards', element: withSuspense(<Documents kind="standard" />) },
   { path: '/documents/:id', element: withSuspense(<DocumentDetail />) },
+  { path: '/work-logs/construction', element: withSuspense(<WorkLogs key="construction" kind="construction" />) },
+  { path: '/work-logs/supervision', element: withSuspense(<WorkLogs key="supervision" kind="supervision" />) },
+  { path: '/approvals', element: withSuspense(<Approvals />) },
+  { path: '/notices', element: withSuspense(<Notices />) },
   { path: '/login', element: <Login /> },
   { path: '*', element: <NotFound /> },
 ]

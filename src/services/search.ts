@@ -5,7 +5,7 @@ import {
 import { ENGINEERING_TYPE_LABELS, engineeringTypeLabel } from '../constant/business'
 import { policyDocuments, standardDocuments } from '../constant/mockDocuments'
 
-export type SearchGroupKey = 'engineering' | 'tender' | 'project' | 'document' | 'media' | 'notice'
+export type SearchGroupKey = 'engineering' | 'tender' | 'project' | 'document' | 'notice'
 
 export type SearchItem = {
   key: string
@@ -22,7 +22,7 @@ export type SearchResult = {
 }
 
 export const SEARCH_GROUP_ORDER: SearchGroupKey[] = [
-  'engineering', 'tender', 'project', 'document', 'media', 'notice',
+  'engineering', 'tender', 'project', 'document', 'notice',
 ]
 
 const GROUP_LABELS: Record<SearchGroupKey, string> = {
@@ -30,7 +30,6 @@ const GROUP_LABELS: Record<SearchGroupKey, string> = {
   tender: '标段',
   project: '项目区',
   document: '资料文件',
-  media: '现场影音',
   notice: '通知单',
 }
 
@@ -45,7 +44,7 @@ export function searchAll(rawQuery: string): SearchResult[] {
   if (!keyword) return []
 
   const buckets: Record<SearchGroupKey, SearchItem[]> = {
-    engineering: [], tender: [], project: [], document: [], media: [], notice: [],
+    engineering: [], tender: [], project: [], document: [], notice: [],
   }
 
   // 工程量：名称 / 类型编码 / 类型中文名
@@ -110,18 +109,6 @@ export function searchAll(rawQuery: string): SearchResult[] {
         subtitle: `${doc.category ?? (doc.level ? `${doc.level} 级规范` : '文件')} · PDF`,
         to: `/documents/${doc.id}`,
         group: 'document',
-      })
-    }
-  }
-
-  for (const row of alive(DB_DATA.video)) {
-    if (match(row.title, keyword) || match(row.type, keyword) || match(row.remark, keyword)) {
-      buckets.media.push({
-        key: `video-${row.id}`,
-        title: row.title,
-        subtitle: `${row.type ?? '未分类'} · 现场影音`,
-        to: `/engineering?focus=video-${row.id}`,
-        group: 'media',
       })
     }
   }

@@ -5,6 +5,7 @@ import QuickIcon from '../components/QuickIcon'
 import { DB_DATA, alive } from '../constant/rural_areas-data'
 import { ENGINEERING_TYPE_LABELS, engineeringTypeIcon, engineeringTypeLabel } from '../constant/business'
 import { tenderProgress } from '../services/progress'
+import { tenderEngineeringPath } from '../router/paths'
 import './ListPage.css'
 
 export default function Tenders() {
@@ -30,7 +31,7 @@ export default function Tenders() {
           : [{ label: '标段情况' }]}
         description={type
           ? `共 ${tenders.length} 个标段涉及${typeLabel}工程，进度为该标段下该类型所有工序的平均值`
-          : `全县共 ${tenders.length} 个标段，点击查看标段详情及工程量、资料等信息`}
+          : `全县共 ${tenders.length} 个标段，点击查看该标段下所有工程`}
       />
 
       {tenders.length === 0 ? (
@@ -46,7 +47,7 @@ export default function Tenders() {
             const progress = tenderProgress(tender.id, type || undefined)
             return (
               <li key={tender.id}>
-                <Link to={`/tenders/${tender.id}`} className="list-card panel">
+                <Link to={tenderEngineeringPath(tender.id, type || undefined)} className="list-card panel">
                   <span className="list-card__icon">
                     <QuickIcon name={type ? engineeringTypeIcon(type) : 'section'} />
                   </span>

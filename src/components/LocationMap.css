@@ -136,8 +136,17 @@
   .location-map__locate.is-locating svg { animation: none; }
 }
 
+/* 详情页内嵌地图：比首页位置服务更矮 */
+.location-map--compact .location-map__canvas {
+  height: 280px;
+}
+
 @media (max-width: 760px) {
   .location-map__canvas {
     height: 360px;
+  }
+
+  .location-map--compact .location-map__canvas {
+    height: 300px;
   }
 }

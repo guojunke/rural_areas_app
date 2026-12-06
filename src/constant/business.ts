@@ -60,9 +60,9 @@ const LOCAL_ASSETS = new Set([
   'video/2026-11/6637f4756765135943eb770b36e70a52_9371a83ad76344e3a4c4b96a89e4a979.jpeg',
 ])
 
-/** 拼接附件可访问地址；已是绝对 URL 直接返回 */
+/** 拼接附件可访问地址；绝对 URL 与 data/blob 地址直接返回 */
 export function assetUrl(storedPath: string): string {
-  if (/^https?:\/\//i.test(storedPath)) return storedPath
+  if (/^(https?:|data:|blob:)/i.test(storedPath)) return storedPath
   const path = storedPath.replace(/^\//, '')
   if (LOCAL_ASSETS.has(path)) return `${import.meta.env.BASE_URL}media/${path}`
   return `${UPLOAD_BASE_URL}/${path}`
