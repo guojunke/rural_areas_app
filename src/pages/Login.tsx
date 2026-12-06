@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import ContourBanner from '../components/ContourBanner'
 import { useAuth } from '../context/auth-context'
+import { ApiError } from '../services/apiClient'
+import { safeRedirect } from '../router/paths'
 import './Login.css'
 
 type FormState = {
@@ -17,12 +19,16 @@ type FormErrors = {
 
 export default function Login() {
   const navigate = useNavigate()
-  const { login } = useAuth()
+  const [searchParams] = useSearchParams()
+  const redirect = searchParams.get('redirect')
+  const { user, login, loginDemo } = useAuth()
   const [form, setForm] = useState<FormState>({ username: '', password: '', remember: true })
   const [errors, setErrors] = useState<FormErrors>({})
   const [showPassword, setShowPassword] = useState(false)
-  const [status, setStatus] = useState<'idle' | 'loading' | 'success'>('idle')
+  const [status, setStatus] = useState<'idle' | 'loading'>('idle')
   const [notice, setNotice] = useState('')
+  const [noticeTone, setNoticeTone] = useState<'info' | 'error'>('info')
+  const [networkError, setNetworkError] = useState(false)
 
   function updateField<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((current) => ({ ...current, [key]: value }))
@@ -31,9 +37,10 @@ export default function Login() {
     }
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setNotice('')
+    setNetworkError(false)
 
     const nextErrors: FormErrors = {}
     if (!form.username.trim()) nextErrors.username = '请输入账号'
@@ -44,14 +51,27 @@ export default function Login() {
     if (Object.keys(nextErrors).length) return
 
     setStatus('loading')
-    window.setTimeout(() => {
-      login(form.username, form.remember)
-      setStatus('success')
-      window.setTimeout(() => navigate('/'), 700)
-    }, 650)
+    try {
+      await login(form.username, form.password, form.remember)
+      navigate(safeRedirect(redirect), { replace: true })
+    } catch (error) {
+      setStatus('idle')
+      const apiError = error instanceof ApiError ? error : null
+      setNotice(apiError?.message ?? (error instanceof Error ? error.message : '登录失败，请稍后重试'))
+      setNoticeTone('error')
+      // 开发环境后端未启动时，提供本机演示登录，避免整站无法预览
+      setNetworkError(Boolean(import.meta.env.DEV && apiError?.code === 'NETWORK'))
+    }
   }
 
-  const isBusy = status !== 'idle'
+  function handleDemoLogin() {
+    loginDemo(form.username, form.remember)
+    navigate(safeRedirect(redirect), { replace: true })
+  }
+
+  if (user) return <Navigate to={safeRedirect(redirect)} replace />
+
+  const isBusy = status === 'loading'
 
   return (
     <div className="login-page">
@@ -73,7 +93,7 @@ export default function Login() {
 
         <main className="login-panel">
           <div className="login-panel__top">
-            <Link to="/" className="text-link">← 返回首页</Link>
+            <span className="login-panel__hint">请使用平台账号登录</span>
           </div>
 
           <div className="login-card reveal">
@@ -85,7 +105,7 @@ export default function Login() {
                   className="field__control"
                   type="text"
                   autoComplete="username"
-                  placeholder="请输入账号"
+                  placeholder="请输入手机号 / 账号"
                   value={form.username}
                   onChange={(event) => updateField('username', event.target.value)}
                   aria-invalid={Boolean(errors.username)}
@@ -135,12 +155,12 @@ export default function Login() {
                     onChange={(event) => updateField('remember', event.target.checked)}
                     disabled={isBusy}
                   />
-                  记住账号
+                  记住登录状态
                 </label>
                 <button
                   className="text-link"
                   type="button"
-                  onClick={() => setNotice('如需重置密码，请联系平台管理员。')}
+                  onClick={() => { setNotice('如需重置密码，请联系平台管理员。'); setNoticeTone('info') }}
                   disabled={isBusy}
                 >
                   忘记密码？
@@ -148,11 +168,23 @@ export default function Login() {
               </div>
 
               <button className="btn btn--primary login-submit" type="submit" disabled={isBusy}>
-                {status === 'loading' ? '正在登录…' : status === 'success' ? '登录成功' : '登录'}
+                {isBusy ? '正在登录…' : '登录'}
               </button>
 
-              {notice ? <p className="login-status" role="status">{notice}</p> : null}
-              {status === 'success' ? <p className="login-status" role="status">登录成功，正在返回首页…</p> : null}
+              {notice ? (
+                <p className={`login-status login-status--${noticeTone}`} role={noticeTone === 'error' ? 'alert' : 'status'}>
+                  {notice}
+                </p>
+              ) : null}
+
+              {networkError && import.meta.env.DEV ? (
+                <div className="login-demo">
+                  <p className="login-demo__hint">后端服务未启动，仅开发环境可使用演示账号进入（不校验密码、不连接后端）。</p>
+                  <button className="btn btn--ghost" type="button" onClick={handleDemoLogin}>
+                    使用演示账号进入
+                  </button>
+                </div>
+              ) : null}
             </form>
 
             <p className="login-card__footnote">首次使用？请联系平台管理员开通账号。</p>

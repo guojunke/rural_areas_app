@@ -7,6 +7,9 @@ import UserEntry from '../components/UserEntry'
 import MediaCarousel from '../components/MediaCarousel'
 import ProgressBars from '../components/ProgressBars'
 import { SECTION_MODE, SECTION_TARGET_TENDER_ID } from '../constant/business'
+import { visibleHomeEntries } from '../constant/homeMenu'
+import { useAuth } from '../context/auth-context'
+import { useHomeData } from '../hooks/useHomeData'
 import { countNodeApprovals } from '../services/nodeApprovals'
 import { countSupervisorNotices } from '../services/supervisorNotices'
 import './Home.css'
@@ -41,10 +44,17 @@ const infoEntries: InfoEntry[] = [
 const BADGE_LABELS = { approvals: '待审批', notices: '待处理' }
 
 export default function Home() {
+  const { user } = useAuth()
+  const homeData = useHomeData()
+  /** 常用服务按角色过滤；规则集中在 constant/homeMenu.ts，后期调整无需改本页 */
+  const entries = visibleHomeEntries(infoEntries, user)
   const badgeCounts = {
     approvals: countNodeApprovals().pending,
     notices: countSupervisorNotices().todo,
   }
+  /** 对应模块接口取不到时才标注演示数据，成功时保持原有文案 */
+  const progressNote = homeData.attempted && homeData.progress === null ? ' · 演示数据' : ''
+  const mapNote = homeData.attempted && homeData.positions === null ? ' · 演示数据' : ''
 
   useEffect(() => {
     // 触屏设备标记 is-touch：阻止 :hover 在点击后粘成选中态
@@ -84,9 +94,9 @@ export default function Home() {
           id="updates"
           className="home-carousel reveal"
           aria-roledescription="轮播"
-          aria-label="最新施工进度媒体"
+          aria-label="现场影音轮播"
         >
-          <MediaCarousel />
+          <MediaCarousel items={homeData.media} />
         </section>
 
         <section className="home-section reveal" aria-labelledby="quick-title">
@@ -96,7 +106,7 @@ export default function Home() {
           </div>
           <div className="info-panel">
             <div className="info-entries">
-              {infoEntries.map((entry) => (
+              {entries.map((entry) => (
                 <Link key={entry.key} to={entry.to} className="info-entry" aria-label={entry.ariaLabel ?? entry.label}>
                   <span className="info-entry__icon">
                     <QuickIcon name={entry.icon} />
@@ -123,15 +133,15 @@ export default function Home() {
         <section id="progress" className="home-section reveal" aria-labelledby="progress-title">
           <div className="home-section__head">
             <h2 id="progress-title" className="section-title">整体进度</h2>
-            <span className="home-section__hint">全部工程类型</span>
+            <span className="home-section__hint">全部工程类型{progressNote}</span>
           </div>
-          <ProgressBars />
+          <ProgressBars rows={homeData.progress} />
         </section>
 
         <section id="map" className="home-section reveal" aria-labelledby="map-title">
           <div className="home-section__head">
             <h2 id="map-title" className="section-title">位置服务</h2>
-            <span className="home-section__hint">工程点位分布</span>
+            <span className="home-section__hint">工程点位分布{mapNote}</span>
           </div>
           <LocationMap />
         </section>

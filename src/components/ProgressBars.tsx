@@ -2,17 +2,19 @@ import { Link } from 'react-router-dom'
 import { DB_DATA, alive } from '../constant/rural_areas-data'
 import { ENGINEERING_TYPE_LABELS, engineeringTypeLabel } from '../constant/business'
 import { averageProgress } from '../services/progress'
+import type { TypeProgress } from '../services/homeApi'
 import './ProgressBars.css'
 
-type TypeProgress = {
-  code: string
-  label: string
-  progress: number
-  count: number
+type ProgressBarsProps = {
+  /**
+   * 后端汇总后的整体进度（不区分标段）。传入空数组表示接口成功但暂无进度数据；
+   * 不传 / null 表示接口未取到，此时回落到本机演示数据。
+   */
+  rows?: TypeProgress[] | null
 }
 
 /**
- * 整体进度：跨所有项目、标段，按工程类型聚合。
+ * 本机演示口径：跨所有项目、标段，按工程类型聚合。
  * 计算规则：该类型下所有工程量、所有工序的 total_num 取算术平均，保留整数。
  */
 function aggregateByType(): TypeProgress[] {
@@ -34,20 +36,21 @@ function aggregateByType(): TypeProgress[] {
       label: ENGINEERING_TYPE_LABELS[code] ?? engineeringTypeLabel(code),
       progress: averageProgress(values),
       count: values.length,
+      engineeringCount: types.filter((item) => item.type === code).length,
     }))
     .sort((a, b) => b.progress - a.progress)
 }
 
-export default function ProgressBars() {
-  const rows = aggregateByType()
+export default function ProgressBars({ rows }: ProgressBarsProps) {
+  const data = rows ?? aggregateByType()
 
-  if (rows.length === 0) {
+  if (data.length === 0) {
     return <p className="progress-empty">暂无进度数据</p>
   }
 
   return (
     <ul className="progress-list">
-      {rows.map((row) => (
+      {data.map((row) => (
         <li className="progress-item" key={row.code}>
           <Link to={`/tenders?type=${encodeURIComponent(row.code)}`} className="progress-item__link">
             <div className="progress-item__head">
@@ -66,7 +69,7 @@ export default function ProgressBars() {
             </div>
             <div className="progress-item__meta">
               <span>{row.count} 个工序节点</span>
-              <span>共 {alive(DB_DATA.project_type).filter((item) => item.type === row.code).length} 项工程</span>
+              <span>共 {row.engineeringCount} 项工程</span>
             </div>
           </Link>
         </li>

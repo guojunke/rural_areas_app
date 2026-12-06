@@ -1,13 +1,15 @@
 /**
- * 工程图片：初始读取库内附件，上传优先走后端接口，未配置接口时本机持久化。
+ * 工程图片：初始读取库内附件，上传优先走后端接口，未登录/未连接后端时本机持久化。
  *
  * 后端契约（prompts/rural_areas_API梳理.md）：
  * - POST /api/projectType/uploadPositionIcon  multipart：重复 files + proTypeId
  * - GET  /api/projectType/getPositionIconList 返回 roadIconList: [fileName]
  * - GET  /file/download?fileName=xxx          免鉴权，可直接显示
+ * 请求统一走 apiClient：自动带登录 JWT、解析响应信封、401 时跳登录页。
  */
 import { assetUrl } from '../constant/business'
 import { DB_DATA, type ProjectTypeRow } from '../constant/rural_areas-data'
+import { apiGet, apiToken, apiUpload, apiUrl } from './apiClient'
 import { compressImage, MAX_IMAGE_SIZE } from './imageFiles'
 
 export type EngineeringImage = {
@@ -35,31 +37,19 @@ type StoredImage = {
 type StoredMap = Record<string, StoredImage[]>
 
 const STORAGE_KEY = 'biyang.engineering.images.v1'
-const TOKEN_KEY = 'biyang.api.token'
 const MAX_IMAGE_COUNT = 9
 const MAX_LOCAL_BYTES = 3.5 * 1024 * 1024
-const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/$/, '')
-const ENV_TOKEN = (import.meta.env.VITE_API_TOKEN ?? '').trim()
 
 export const ENGINEERING_IMAGE_LIMITS = { maxSize: MAX_IMAGE_SIZE, maxCount: MAX_IMAGE_COUNT }
 
-function apiToken(): string {
-  if (ENV_TOKEN) return ENV_TOKEN
-  try {
-    return window.localStorage.getItem(TOKEN_KEY) ?? ''
-  } catch {
-    return ''
-  }
-}
-
-/** 只有同时配置后端地址与 token 才请求接口，否则图片仅保存在本机 */
+/** 登录后拿到 JWT 才请求后端接口；演示登录或未登录时图片只保存在本机 */
 export function imageApiEnabled(): boolean {
-  return Boolean(API_BASE && apiToken())
+  return Boolean(apiToken())
 }
 
 function fileUrl(fileName: string): string {
   if (/^(https?:|data:|blob:)/i.test(fileName)) return assetUrl(fileName)
-  return `${API_BASE}/file/download?fileName=${encodeURIComponent(fileName)}`
+  return apiUrl(`/file/download?fileName=${encodeURIComponent(fileName)}`)
 }
 
 function isStoredImage(value: unknown): value is StoredImage {
@@ -167,16 +157,14 @@ type PositionIconNode = { id?: number; roadIconList?: string[]; greenIconList?: 
 export async function fetchRemoteEngineeringImages(row: ProjectTypeRow): Promise<EngineeringImage[]> {
   if (!imageApiEnabled()) return []
   try {
-    const response = await fetch(
-      `${API_BASE}/api/projectType/getPositionIconList?projectId=${row.project_id}&tenderId=${row.tender_id}`,
-      { headers: { token: apiToken() } },
-    )
-    if (!response.ok) return []
-    const payload = await response.json() as { errorCode?: string; data?: unknown }
-    if (payload.errorCode !== '0' || !Array.isArray(payload.data)) return []
+    const payload = await apiGet<unknown>('/api/projectType/getPositionIconList', {
+      projectId: row.project_id,
+      tenderId: row.tender_id,
+    })
+    if (!Array.isArray(payload)) return []
 
     const nodes: PositionIconNode[] = []
-    for (const project of payload.data as Array<{ tendersVoList?: Array<{ projectTypePositionList?: PositionIconNode[] }> }>) {
+    for (const project of payload as Array<{ tendersVoList?: Array<{ projectTypePositionList?: PositionIconNode[] }> }>) {
       for (const tender of project?.tendersVoList ?? []) {
         nodes.push(...(tender?.projectTypePositionList ?? []))
       }
@@ -227,17 +215,8 @@ export async function uploadEngineeringImages(row: ProjectTypeRow, files: File[]
       const form = new FormData()
       accepted.forEach((file) => form.append('files', file))
       form.append('proTypeId', String(row.id))
-      const response = await fetch(`${API_BASE}/api/projectType/uploadPositionIcon`, {
-        method: 'POST',
-        headers: { token: apiToken() },
-        body: form,
-      })
-      const payload = await response.json() as { errorCode?: string; message?: string }
-      if (response.ok && payload.errorCode === '0') {
-        synced = true
-      } else {
-        detail = payload.message || `HTTP ${response.status}`
-      }
+      await apiUpload('/api/projectType/uploadPositionIcon', form)
+      synced = true
     } catch (error) {
       detail = error instanceof Error ? error.message : '网络异常'
     }
@@ -286,7 +265,7 @@ export async function uploadEngineeringImages(row: ProjectTypeRow, files: File[]
     ? `${prefix}，已同步到数据库${overflow}`
     : imageApiEnabled()
       ? `${prefix}，但数据库同步失败（${detail}），已保存在本机${overflow}`
-      : `${prefix}，已保存在本机；配置接口后将自动同步到数据库${overflow}`
+      : `${prefix}，已保存在本机；连接后端后将自动同步到数据库${overflow}`
 
   return { images: resultImages, synced, message }
 }

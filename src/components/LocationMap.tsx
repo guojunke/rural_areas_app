@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DB_DATA, alive } from '../constant/rural_areas-data'
 import { engineeringTypeLabel } from '../constant/business'
 import { hasAMapKey, loadAMap } from '../services/amap'
-import { engineeringPosition, type GeoPosition } from '../services/position'
+import { engineeringPosition, readApiPoints, type GeoPosition } from '../services/position'
 import './LocationMap.css'
 
 export type MapPoint = {
@@ -28,16 +28,25 @@ type LocationMapProps = {
   ariaLabel?: string
 }
 
-/** 从工程量提取有效坐标点（longitude 经度 / dimension 纬度） */
+/**
+ * 汇总有效坐标点：后端下发的全部工程量点位 + 静态工程量（含本机手动定位）。
+ * 同 id 时手动定位优先；后端点位已按 dimension=经度 / longitude=纬度 归一。
+ */
 function collectPoints(): MapPoint[] {
-  return alive(DB_DATA.project_type)
-    .map((row): MapPoint | null => {
-      const position = engineeringPosition(row)
-      return position
-        ? { id: row.id, name: row.name, type: row.type, lng: position.lng, lat: position.lat }
-        : null
+  const points = new Map<string, MapPoint>()
+  for (const point of readApiPoints()) {
+    points.set(String(point.id), {
+      id: point.id, name: point.name, type: point.type, lng: point.lng, lat: point.lat,
     })
-    .filter((point): point is MapPoint => point !== null)
+  }
+  for (const row of alive(DB_DATA.project_type)) {
+    const position = engineeringPosition(row)
+    if (!position) continue
+    points.set(String(row.id), {
+      id: row.id, name: row.name, type: row.type, lng: position.lng, lat: position.lat,
+    })
+  }
+  return [...points.values()]
 }
 
 /** 沿指定方位计算地表距离后的经纬度坐标 */

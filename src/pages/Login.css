@@ -87,6 +87,12 @@
   min-height: 36px;
 }
 
+.login-panel__hint {
+  align-self: center;
+  color: var(--color-muted);
+  font-size: var(--type-xs);
+}
+
 .login-card {
   width: min(100%, 400px);
   margin: auto;
@@ -110,6 +116,28 @@
   color: var(--color-accent-strong);
   font-size: var(--type-xs);
   text-align: center;
+}
+
+.login-status--error {
+  color: var(--color-error);
+}
+
+/* 仅开发环境：后端不可达时的演示登录入口 */
+.login-demo {
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px dashed var(--color-border);
+}
+
+.login-demo__hint {
+  margin-bottom: var(--space-2);
+  color: var(--color-muted);
+  font-size: var(--type-xs);
+  line-height: 1.5;
+}
+
+.login-demo .btn {
+  width: 100%;
 }
 
 .login-card__footnote {

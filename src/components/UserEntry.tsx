@@ -61,7 +61,9 @@ export default function UserEntry({ className = '' }: UserEntryProps) {
       </button>
       {open && (
         <div className="user-entry__menu" role="menu">
-          <p className="user-entry__menu-name">{user.displayName}</p>
+          <p className="user-entry__menu-name">
+            {user.displayName}{user.roleName ? ` · ${user.roleName}` : ''}{user.demo ? ' · 演示模式' : ''}
+          </p>
           <button
             type="button"
             role="menuitem"

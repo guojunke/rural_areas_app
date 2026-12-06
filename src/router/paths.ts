@@ -19,3 +19,10 @@ export function engineeringDetailPath(id: number, tenderId?: number, type?: stri
 export function tenderListPath(type?: string): string {
   return type ? `/tenders?type=${encodeURIComponent(type)}` : '/tenders'
 }
+
+/** 登录后的回跳地址：只接受站内相对路径，避免开放重定向与 /login 自循环 */
+export function safeRedirect(target: string | null): string {
+  if (!target || !target.startsWith('/') || target.startsWith('//') || target.includes('\\')) return '/'
+  if (target === '/login' || target.startsWith('/login?') || target.startsWith('/login#')) return '/'
+  return target
+}

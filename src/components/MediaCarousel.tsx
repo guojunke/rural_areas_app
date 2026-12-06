@@ -4,9 +4,17 @@ import MediaLightbox from './MediaLightbox'
 import { latestMedia, type MediaItem } from './media'
 import './MediaCarousel.css'
 
-/** 施工进度媒体轮播：取最新图片/视频（最多 3 条），无文字，点击放大播放 */
-export default function MediaCarousel() {
-  const media: MediaItem[] = latestMedia(3)
+type MediaCarouselProps = {
+  /**
+   * 后端现场影音（已按「是否app显示」过滤）。传入空数组表示确实没有可展示的数据；
+   * 不传 / null 表示接口未取到，此时回落到本机演示数据。
+   */
+  items?: MediaItem[] | null
+}
+
+/** 现场影音轮播：展示「是否app显示=是」的记录（最多 3 条），未取到接口数据时回落演示媒体 */
+export default function MediaCarousel({ items }: MediaCarouselProps) {
+  const media: MediaItem[] = items ?? latestMedia(3)
   const [active, setActive] = useState(0)
   const [paused, setPaused] = useState(false)
   const [reduceMotion, setReduceMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -89,8 +97,8 @@ export default function MediaCarousel() {
   if (media.length === 0) {
     return (
       <ContourBanner className="home-carousel__banner">
-        <div className="media-carousel__placeholder" role="img" aria-label="暂无施工进度媒体">
-          <span>暂无施工进度图片或视频</span>
+        <div className="media-carousel__placeholder" role="img" aria-label="暂无可展示的现场影音">
+          <span>暂无可展示的现场影音</span>
         </div>
       </ContourBanner>
     )
@@ -102,7 +110,7 @@ export default function MediaCarousel() {
         <div
           className={`media-carousel__viewport${dragging ? ' is-dragging' : ''}`}
           role="group"
-          aria-label="施工进度媒体轮播"
+          aria-label="现场影音轮播"
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
@@ -157,7 +165,7 @@ export default function MediaCarousel() {
         )}
 
         <div className="home-carousel__caption" aria-live="polite">
-          <span className="home-carousel__caption-tag">现场进度</span>
+          <span className="home-carousel__caption-tag">现场影音</span>
           <span className="home-carousel__caption-text">{media[active]?.alt ?? ''}</span>
         </div>
 

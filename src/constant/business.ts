@@ -1,12 +1,17 @@
 /** 业务常量：工程类型中文映射、标段入口模式、流程阶段定义 */
 
-/** 工程类型 code → 中文名（含扩展值，供搜索与列表兜底显示） */
+/** 工程类型 code → 中文名（补齐后端 getAllProjectType 的 9 类，供进度聚合与兜底显示） */
 export const ENGINEERING_TYPE_LABELS: Record<string, string> = {
   ROAD: '道路',
   BRIDGE: '桥梁',
   WELL: '机井',
   GREEN: '绿化',
   PIPE: '管网',
+  DAM: '坝',
+  POOL: '塘',
+  ELEC: '电力',
+  SMART: '智能',
+  OTHER: '其他',
 }
 
 /** 工程类型 code → 图标（QuickIcon 已有 name） */

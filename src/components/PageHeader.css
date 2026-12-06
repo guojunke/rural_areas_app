@@ -2,15 +2,14 @@
   padding-block: var(--space-3) var(--space-4);
 }
 
-/* 面包屑：页面内 sticky 条，负边距铺满视口但内容仍与 .shell 对齐 */
-.page-header__crumbs {
+/* 页头条：铺满视口但内容仍与 .shell 对齐；用户入口独立成列，不参与面包屑折行 */
+.page-header__bar {
   position: sticky;
   top: 0;
   z-index: 20;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-3);
   margin-inline: calc(50% - 50vw);
   padding: var(--space-2) max(var(--space-4), calc((100vw - 1240px) / 2));
   border-bottom: 1px solid var(--color-border);
@@ -20,12 +19,42 @@
   color: var(--color-muted);
 }
 
+.page-header__crumbs {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* 每项 = 文字 + 分隔符（trailing），整项不拆行 */
+.page-header__crumb-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+}
+
 .page-header__crumb {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  min-width: 0;
+  max-width: 100%;
   min-height: 32px;
   border-radius: var(--radius-sm);
+}
+
+/* 极端长标签省略，避免撑破窄屏 */
+.page-header__crumb > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .page-header__crumb[href]:hover {
@@ -37,21 +66,55 @@
 .page-header__crumb svg {
   width: 14px;
   height: 14px;
+  flex: none;
 }
 
+/* 末级不再加粗：下方已有 H1，避免同一名称重复强调 */
 .page-header__crumb.is-current {
   color: var(--color-text);
-  font-weight: 600;
-}
-
-.page-header__crumb-wrap {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
 }
 
 .page-header__sep {
+  flex: none;
   color: var(--color-border-strong);
+}
+
+/* 窄屏折叠中间层级：点击展开完整路径 */
+.page-header__more,
+.page-header__collapse {
+  flex: none;
+  min-height: 32px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: var(--type-xs);
+  cursor: pointer;
+}
+
+.page-header__more:hover,
+.page-header__collapse:hover {
+  color: var(--color-accent-strong);
+  background: var(--color-surface-warm);
+}
+
+.page-header__user {
+  flex: none;
+}
+
+/* 窄屏用户入口只留头像，给面包屑让出宽度；菜单里仍可查看名称与角色并退出登录 */
+@media (max-width: 480px) {
+  .page-header__user .user-entry__label {
+    display: none;
+  }
+
+  .page-header__user .user-entry__login,
+  .page-header__user .user-entry__trigger {
+    gap: 0;
+    padding: 0 5px;
+  }
 }
 
 .page-header__eyebrow {

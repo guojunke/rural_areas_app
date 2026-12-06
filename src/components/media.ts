@@ -1,4 +1,8 @@
-/** 首页轮播媒体：从附件表派生最新的 image/video 资源 */
+/**
+ * 首页轮播的本机演示数据：从附件表派生最新的 image/video 资源。
+ * 真实登录且后端可取到现场影音时，MediaCarousel 使用 homeApi 提供的数据；
+ * 只有接口未取到（或演示登录）时才回落到这里的 mock 附件。
+ */
 import { DB_DATA, alive } from '../constant/rural_areas-data'
 import { assetUrl } from '../constant/business'
 
