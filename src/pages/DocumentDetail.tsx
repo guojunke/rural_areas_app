@@ -15,7 +15,7 @@ export default function DocumentDetail() {
   if (!doc) {
     return (
       <main className="shell list-page">
-        <PageHeader title="文件不存在" crumbs={[{ label: '政策文件', to: '/policies' }, { label: '未找到' }]} />
+        <PageHeader title="文件不存在" crumbs={[{ label: '知识库', to: '/knowledge' }, { label: '政策文件', to: '/policies' }, { label: '未找到' }]} />
         <EmptyState title="未找到该文件" description="可能链接有误" icon="policy" />
       </main>
     )
@@ -28,8 +28,12 @@ export default function DocumentDetail() {
     <main className="shell list-page">
       <PageHeader
         title={doc.title}
-        eyebrow={isPolicy ? '政策文件' : '规范文件'}
-        crumbs={[{ label: isPolicy ? '政策文件' : '规范文件', to: backTo }, { label: doc.title }]}
+        eyebrow="知识库"
+        crumbs={[
+          { label: '知识库', to: '/knowledge' },
+          { label: isPolicy ? '政策文件' : '规范文件', to: backTo },
+          { label: doc.title },
+        ]}
       />
 
       <FieldGrid

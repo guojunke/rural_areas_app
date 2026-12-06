@@ -5,7 +5,7 @@ import Login from '../pages/Login'
 import NotFound from '../pages/NotFound'
 import PageFallback from './PageFallback'
 import {
-  Search, Projects, ProjectDetail, Tenders, TenderDetail,
+  Search, Knowledge, Projects, ProjectDetail, Tenders, TenderDetail,
   Engineering, EngineeringDetail, Documents, DocumentDetail,
 } from './lazyPages'
 
@@ -17,6 +17,7 @@ function withSuspense(element: ReactNode) {
 export const routes: RouteObject[] = [
   { path: '/', element: <Home /> },
   { path: '/search', element: withSuspense(<Search />) },
+  { path: '/knowledge', element: withSuspense(<Knowledge />) },
   { path: '/projects', element: withSuspense(<Projects />) },
   { path: '/projects/:id', element: withSuspense(<ProjectDetail />) },
   { path: '/tenders', element: withSuspense(<Tenders />) },

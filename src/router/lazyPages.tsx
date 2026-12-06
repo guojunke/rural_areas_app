@@ -2,6 +2,7 @@ import { lazy } from 'react'
 
 /** 业务页按需加载，降低首页首屏包体积 */
 export const Search = lazy(() => import('../pages/Search'))
+export const Knowledge = lazy(() => import('../pages/Knowledge'))
 export const Projects = lazy(() => import('../pages/Projects'))
 export const ProjectDetail = lazy(() => import('../pages/ProjectDetail'))
 export const Tenders = lazy(() => import('../pages/Tenders'))

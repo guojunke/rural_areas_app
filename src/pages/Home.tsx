@@ -3,12 +3,13 @@ import { Link } from 'react-router-dom'
 import LocationMap from '../components/LocationMap'
 import QuickIcon from '../components/QuickIcon'
 import SearchBar from '../components/SearchBar'
+import UserEntry from '../components/UserEntry'
 import MediaCarousel from '../components/MediaCarousel'
 import ProgressBars from '../components/ProgressBars'
 import { SECTION_MODE, SECTION_TARGET_TENDER_ID } from '../constant/business'
 import './Home.css'
 
-// 四个信息入口：标段入口按模式切换（总览 / 指定标段详情）
+// 两个信息入口：标段入口按模式切换（总览 / 指定标段详情）；文件类入口已移至知识库
 const infoEntries = [
   { key: 'project', label: '项目信息', icon: 'project', to: '/projects' },
   {
@@ -17,8 +18,6 @@ const infoEntries = [
     icon: 'section',
     to: SECTION_MODE === 'single' ? `/tenders/${SECTION_TARGET_TENDER_ID}` : '/tenders',
   },
-  { key: 'policy', label: '政策文件', icon: 'policy', to: '/policies' },
-  { key: 'standard', label: '规范文件', icon: 'standard', to: '/standards' },
 ]
 
 export default function Home() {
@@ -47,10 +46,10 @@ export default function Home() {
           <SearchBar />
 
           <nav className="home-header__actions" aria-label="用户操作">
-            <Link to="/login" className="btn btn--ghost home-login" aria-label="登录">
-              <QuickIcon name="user" />
-              <span className="home-login__text">登录</span>
+            <Link to="/knowledge" className="home-knowledge" aria-label="知识库" title="知识库">
+              <QuickIcon name="knowledge" />
             </Link>
+            <UserEntry />
           </nav>
         </div>
       </header>

@@ -18,6 +18,11 @@
   min-height: 56px;
 }
 
+/* 头部搜索栏暂时隐藏，需要恢复时删除此规则 */
+.home-header .search-bar {
+  display: none;
+}
+
 .home-header .brand-mark {
   font-size: var(--type-lg);
 }
@@ -26,20 +31,37 @@
   display: none;
 }
 
-/* 桌面端登录按钮推到最右；移动端由媒体查询改回 0 */
+/* 知识库图标 + 用户入口（登录按钮 / 头像用户名）始终靠右 */
 .home-header__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
   margin-left: auto;
 }
 
-.home-login {
-  min-height: 44px;
+.home-knowledge {
+  display: grid;
+  place-items: center;
   flex: none;
-  padding-inline: var(--space-3);
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-accent-strong);
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
 }
 
-.home-login svg {
-  width: 16px;
-  height: 16px;
+.home-knowledge:hover {
+  border-color: var(--color-accent);
+  background: var(--color-surface-warm);
+}
+
+.home-knowledge svg {
+  width: 19px;
+  height: 19px;
 }
 
 /* 搜索：浅暖底 + 发丝边，聚焦才亮橙；按钮与输入框等高，不再被 padding 撑高 */
@@ -312,7 +334,7 @@
   font-size: var(--type-2xs);
 }
 
-/* 信息查询：四个入口同处一张卡片，圆形图标，悬停/聚焦翻实心橙 */
+/* 信息查询：两个入口同处一张卡片，圆形图标，悬停/聚焦翻实心橙 */
 .info-panel {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -322,15 +344,16 @@
 
 .info-entries {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   padding: var(--space-2);
 }
 
 .info-entry {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: var(--space-2);
   min-height: 72px;
   padding: var(--space-2) 2px;
   border: 0;
@@ -474,7 +497,7 @@
 }
 
 @media (max-width: 760px) {
-  /* 单行工具栏：短品牌 + 弹性搜索 + 圆形登录图标 */
+  /* 单行工具栏：短品牌 + 靠右的用户入口 */
   .home-header .home-header__inner {
     min-height: 44px;
     gap: var(--space-2);
@@ -511,27 +534,6 @@
     height: 32px;
   }
 
-  .home-header__actions {
-    margin-left: 0;
-  }
-
-  .home-header .home-login {
-    width: 44px;
-    height: 44px;
-    min-height: 44px;
-    padding: 0;
-    border-radius: 50%;
-  }
-
-  .home-login__text {
-    display: none;
-  }
-
-  .home-login svg {
-    width: 18px;
-    height: 18px;
-  }
-
   .home-carousel__banner .contour-banner__content {
     padding: 0;
   }
@@ -541,9 +543,14 @@
     padding: var(--space-1);
   }
 
+  .home-knowledge {
+    width: 40px;
+    height: 40px;
+  }
+
   .info-entry {
     min-height: 66px;
-    gap: 4px;
+    gap: var(--space-2);
     padding: 6px 0;
   }
 

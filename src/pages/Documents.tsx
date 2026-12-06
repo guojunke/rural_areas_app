@@ -16,8 +16,8 @@ export default function Documents({ kind }: DocumentsProps) {
     <main className="shell list-page">
       <PageHeader
         title={title}
-        eyebrow="常用服务"
-        crumbs={[{ label: title, to: backTo }]}
+        eyebrow="知识库"
+        crumbs={[{ label: '知识库', to: '/knowledge' }, { label: title, to: backTo }]}
         description={`当前为示例数据（mock），共 ${docs.length} 份 PDF 文件；真实数据后续由数据中台接口替换`}
       />
 

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import ContourBanner from '../components/ContourBanner'
+import { useAuth } from '../context/auth-context'
 import './Login.css'
 
 type FormState = {
@@ -16,6 +17,7 @@ type FormErrors = {
 
 export default function Login() {
   const navigate = useNavigate()
+  const { login } = useAuth()
   const [form, setForm] = useState<FormState>({ username: '', password: '', remember: true })
   const [errors, setErrors] = useState<FormErrors>({})
   const [showPassword, setShowPassword] = useState(false)
@@ -43,6 +45,7 @@ export default function Login() {
 
     setStatus('loading')
     window.setTimeout(() => {
+      login(form.username, form.remember)
       setStatus('success')
       window.setTimeout(() => navigate('/'), 700)
     }, 650)

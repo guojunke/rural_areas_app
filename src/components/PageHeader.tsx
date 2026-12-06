@@ -14,7 +14,7 @@ type PageHeaderProps = {
 /** 内页通用页头：面包屑 + 标题 */
 export default function PageHeader({ title, eyebrow, crumbs = [], description }: PageHeaderProps) {
   return (
-    <header className="page-header">
+    <>
       {crumbs.length > 0 && (
         <nav className="page-header__crumbs" aria-label="面包屑导航">
           <Link to="/" className="page-header__crumb">
@@ -33,9 +33,11 @@ export default function PageHeader({ title, eyebrow, crumbs = [], description }:
           ))}
         </nav>
       )}
-      {eyebrow && <p className="eyebrow page-header__eyebrow">{eyebrow}</p>}
-      <h1 className="page-header__title">{title}</h1>
-      {description && <p className="page-header__description">{description}</p>}
-    </header>
+      <header className="page-header">
+        {eyebrow && <p className="eyebrow page-header__eyebrow">{eyebrow}</p>}
+        <h1 className="page-header__title">{title}</h1>
+        {description && <p className="page-header__description">{description}</p>}
+      </header>
+    </>
   )
 }

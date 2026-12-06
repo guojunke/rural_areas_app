@@ -41,6 +41,12 @@ const paths: Record<string, ReactNode> = {
       <path d="M5 20c0-3.6 3.1-5.5 7-5.5s7 1.9 7 5.5" />
     </>
   ),
+  knowledge: (
+    <>
+      <path d="M12 6.5C9.8 5 7.3 4.5 4 5v13c3.3-.5 5.8 0 8 1.5 2.2-1.5 4.7-2 8-1.5V5c-3.3-.5-5.8 0-8 1.5z" />
+      <path d="M12 6.5v13" />
+    </>
+  ),
   project: (
     <>
       <path d="M4 20V6l8-3 8 3v14" />

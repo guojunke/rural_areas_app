@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { DB_DATA, alive } from '../constant/rural_areas-data'
 import { ENGINEERING_TYPE_LABELS, engineeringTypeLabel } from '../constant/business'
+import { averageProgress } from '../services/progress'
 import './ProgressBars.css'
 
 type TypeProgress = {
@@ -31,7 +32,7 @@ function aggregateByType(): TypeProgress[] {
     .map(([code, values]) => ({
       code,
       label: ENGINEERING_TYPE_LABELS[code] ?? engineeringTypeLabel(code),
-      progress: Math.round(values.reduce((sum, value) => sum + value, 0) / values.length),
+      progress: averageProgress(values),
       count: values.length,
     }))
     .sort((a, b) => b.progress - a.progress)
@@ -48,7 +49,7 @@ export default function ProgressBars() {
     <ul className="progress-list">
       {rows.map((row) => (
         <li className="progress-item" key={row.code}>
-          <Link to={`/engineering?type=${encodeURIComponent(row.code)}`} className="progress-item__link">
+          <Link to={`/tenders?type=${encodeURIComponent(row.code)}`} className="progress-item__link">
             <div className="progress-item__head">
               <span className="progress-item__name">{row.label}工程</span>
               <span className="progress-item__value tabular">{row.progress}%</span>
