@@ -1,3 +1,8 @@
+:root {
+  /* 面包屑条固定高度，供下方 sticky 操作条定位 */
+  --page-header-bar-height: 49px;
+}
+
 .page-header {
   padding-block: var(--space-3) var(--space-4);
 }
@@ -10,6 +15,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  min-height: var(--page-header-bar-height);
   margin-inline: calc(50% - 50vw);
   padding: var(--space-2) max(var(--space-4), calc((100vw - 1240px) / 2));
   border-bottom: 1px solid var(--color-border);
@@ -121,7 +127,18 @@
   margin-bottom: var(--space-2);
 }
 
+.page-header__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.page-header__action { flex: none; }
+
 .page-header__title {
+  min-width: 0;
   font-family: var(--font-display);
   font-size: var(--type-2xl);
   font-weight: 700;

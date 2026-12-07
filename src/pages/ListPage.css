@@ -128,3 +128,47 @@
   border-color: var(--color-accent-strong);
   color: var(--color-on-accent);
 }
+
+/* 视口布局：顶部信息固定、中间内容独立滚动、底部操作条固定（日志列表 / 详情） */
+.list-page--viewport {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  padding-bottom: 0;
+}
+
+/* 外层不再滚动，面包屑无需 sticky */
+.list-page--viewport .page-header__bar { position: static; }
+
+.list-page__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-4);
+}
+
+.list-page__footer {
+  flex: none;
+  margin-inline: calc(50% - 50vw);
+  padding: var(--space-3) max(var(--space-4), calc((100vw - 1240px) / 2));
+  border-top: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-bg) 94%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.list-page__footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  max-width: 900px;
+}
+
+@media (max-width: 600px) {
+  .list-page__footer-inner > button { flex: 1 1 auto; }
+}

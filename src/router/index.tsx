@@ -8,7 +8,7 @@ import RequireAuth from './RequireAuth'
 import CatalogProvider from '../context/CatalogProvider'
 import {
   Search, Knowledge, Projects, ProjectDetail,   Tenders, TenderDetail, TenderEngineering,
-  Engineering, EngineeringDetail, Documents, DocumentDetail, WorkLogs, Approvals, Notices,
+  Engineering, EngineeringDetail, Documents, DocumentDetail, WorkLogs, WorkLogDetail, Approvals, Notices,
 } from './lazyPages'
 
 function withSuspense(element: ReactNode) {
@@ -36,6 +36,7 @@ export const routes: RouteObject[] = [
       { path: '/documents/:id', element: withSuspense(<DocumentDetail />) },
       { path: '/work-logs/construction', element: withSuspense(<WorkLogs key="construction" kind="construction" />) },
       { path: '/work-logs/supervision', element: withSuspense(<WorkLogs key="supervision" kind="supervision" />) },
+      { path: '/work-logs/detail/:kind/:id', element: withSuspense(<WorkLogDetail />) },
       { path: '/approvals', element: withSuspense(<Approvals />) },
       { path: '/notices', element: withSuspense(<Notices />) },
       { path: '*', element: <NotFound /> },

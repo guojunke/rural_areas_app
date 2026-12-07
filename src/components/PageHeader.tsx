@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import QuickIcon from './QuickIcon'
 import UserEntry from './UserEntry'
@@ -12,6 +12,12 @@ type PageHeaderProps = {
   eyebrow?: string
   crumbs?: Crumb[]
   description?: string
+  /** 只保留面包屑导航条，隐藏标题/眉题/说明/数据来源标注 */
+  hideHeading?: boolean
+  /** 标题右侧的页面级操作（如返回列表） */
+  action?: ReactNode
+  /** 隐藏说明与数据来源标注，只保留眉题和标题 */
+  hideMeta?: boolean
 }
 
 /** 实测：最长面包屑自然宽 366px，600px 视口仍单行，480px 以下会折行 */
@@ -22,7 +28,15 @@ const COMPACT_MIN_CRUMBS = 2
 type CrumbItem = Crumb & { home?: boolean; more?: boolean }
 
 /** 内页通用页头：面包屑 + 标题 */
-export default function PageHeader({ title, eyebrow, crumbs = [], description }: PageHeaderProps) {
+export default function PageHeader({
+  title,
+  eyebrow,
+  crumbs = [],
+  description,
+  hideHeading = false,
+  action,
+  hideMeta = false,
+}: PageHeaderProps) {
   const [narrow, setNarrow] = useState(
     () => typeof window !== 'undefined' && window.innerWidth <= COMPACT_MAX_WIDTH,
   )
@@ -94,12 +108,17 @@ export default function PageHeader({ title, eyebrow, crumbs = [], description }:
           <div className="page-header__user"><UserEntry /></div>
         </div>
       )}
-      <header className="page-header">
-        {eyebrow && <p className="eyebrow page-header__eyebrow">{eyebrow}</p>}
-        <h1 className="page-header__title">{title}</h1>
-        {description && <p className="page-header__description">{description}</p>}
-        {sourceNote && <p className="page-header__source" role="note">{sourceNote}</p>}
-      </header>
+      {!hideHeading && (
+        <header className="page-header">
+          {eyebrow && <p className="eyebrow page-header__eyebrow">{eyebrow}</p>}
+          <div className="page-header__heading">
+            <h1 className="page-header__title">{title}</h1>
+            {action && <div className="page-header__action">{action}</div>}
+          </div>
+          {!hideMeta && description && <p className="page-header__description">{description}</p>}
+          {!hideMeta && sourceNote && <p className="page-header__source" role="note">{sourceNote}</p>}
+        </header>
+      )}
     </>
   )
 }
