@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import QuickIcon from './QuickIcon'
 import UserEntry from './UserEntry'
+import { useCatalogMeta } from '../services/catalogStore'
 import './PageHeader.css'
 
 export type Crumb = { label: string; to?: string }
@@ -26,6 +27,14 @@ export default function PageHeader({ title, eyebrow, crumbs = [], description }:
     () => typeof window !== 'undefined' && window.innerWidth <= COMPACT_MAX_WIDTH,
   )
   const [expanded, setExpanded] = useState(false)
+  const catalog = useCatalogMeta()
+
+  /** 全站统一标注数据来源；实时数据全部成功时不打扰用户 */
+  const sourceNote = catalog.mode === 'demo'
+    ? '本机演示数据'
+    : catalog.errors.length > 0
+      ? `部分数据未同步：${catalog.errors.slice(0, 2).join('、')}${catalog.errors.length > 2 ? ' 等' : ''}`
+      : ''
 
   useEffect(() => {
     const onResize = () => setNarrow(window.innerWidth <= COMPACT_MAX_WIDTH)
@@ -89,6 +98,7 @@ export default function PageHeader({ title, eyebrow, crumbs = [], description }:
         {eyebrow && <p className="eyebrow page-header__eyebrow">{eyebrow}</p>}
         <h1 className="page-header__title">{title}</h1>
         {description && <p className="page-header__description">{description}</p>}
+        {sourceNote && <p className="page-header__source" role="note">{sourceNote}</p>}
       </header>
     </>
   )

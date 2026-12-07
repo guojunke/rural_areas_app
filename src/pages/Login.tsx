@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import ContourBanner from '../components/ContourBanner'
 import { useAuth } from '../context/auth-context'
 import { ApiError } from '../services/apiClient'
-import { safeRedirect } from '../router/paths'
+// 登录成功后固定跳首页：原 redirect 回跳链路暂时注释，恢复时连同此处及下方注释一并打开
+// import { useSearchParams } from 'react-router-dom'
+// import { safeRedirect } from '../router/paths'
 import './Login.css'
 
 type FormState = {
@@ -19,8 +21,9 @@ type FormErrors = {
 
 export default function Login() {
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
-  const redirect = searchParams.get('redirect')
+  // 登录成功后固定跳首页，不再读取 URL 中的 redirect 参数
+  // const [searchParams] = useSearchParams()
+  // const redirect = searchParams.get('redirect')
   const { user, login, loginDemo } = useAuth()
   const [form, setForm] = useState<FormState>({ username: '', password: '', remember: true })
   const [errors, setErrors] = useState<FormErrors>({})
@@ -53,7 +56,8 @@ export default function Login() {
     setStatus('loading')
     try {
       await login(form.username, form.password, form.remember)
-      navigate(safeRedirect(redirect), { replace: true })
+      // 固定跳转首页；原逻辑：navigate(safeRedirect(redirect), { replace: true })
+      navigate('/', { replace: true })
     } catch (error) {
       setStatus('idle')
       const apiError = error instanceof ApiError ? error : null
@@ -66,10 +70,12 @@ export default function Login() {
 
   function handleDemoLogin() {
     loginDemo(form.username, form.remember)
-    navigate(safeRedirect(redirect), { replace: true })
+    // 固定跳转首页；原逻辑：navigate(safeRedirect(redirect), { replace: true })
+    navigate('/', { replace: true })
   }
 
-  if (user) return <Navigate to={safeRedirect(redirect)} replace />
+  // 已登录用户访问登录页也固定回首页；原逻辑：<Navigate to={safeRedirect(redirect)} replace />
+  if (user) return <Navigate to="/" replace />
 
   const isBusy = status === 'loading'
 

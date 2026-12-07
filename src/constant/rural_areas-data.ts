@@ -8,7 +8,11 @@
  * - 共 12 张表、107 个字段、38 行数据
  * - 枚举与中文字段映射放在文件末尾，画页面可直接复用
  * - 业务数据请过滤 is_deleted === 0（联调残留数据为 1）
+ *
+ * 运行时：DB_DATA 为代理，真实登录后由 services/catalogApi.ts 注入线上数据，
+ * 未登录 / 演示登录 / 接口失败时回落到本文件的静态数据。
  */
+import { getCatalogDB, initCatalogStore } from '../services/catalogStore'
 
 // ============================================================
 // 一、字段类型定义
@@ -71,6 +75,10 @@ export interface ProjectProcessRow {
   day_num: number | null;
   total_num: number | null;
   unit: string | null;
+  /** 后端下发的工序中文名；静态演示数据没有此字段，用 PROGRESS_ITEM_LABELS 兜底 */
+  label?: string;
+  /** 后端工序顺序，保证 9 类工程的展示顺序与服务端一致 */
+  sort_order?: number;
   gmt_create: string;
   gmt_modified: string;
 }
@@ -132,6 +140,8 @@ export interface FileAttachmentRow {
   file_size: number | null;
   content_type: string | null;
   gmt_create: string;
+  /** 工程量图片来源分类（仅 project_type_icon 有值）：现场照片 / 设计图纸 / 定位图标 */
+  image_kind?: 'environment' | 'drawing' | 'icon' | null;
 }
 
 /** 角色 */
@@ -443,7 +453,22 @@ export const sysUserRows: SysUserRow[] = [
 // 三、总映射（按表名索引）
 // ============================================================
 
-export const DB_DATA = {
+/** DB_DATA 的表结构；运行时数据表与静态演示数据都遵循此形状 */
+export type DataTableMap = {
+  project: ProjectRow[];
+  tender: TenderRow[];
+  project_type: ProjectTypeRow[];
+  project_process: ProjectProcessRow[];
+  tender_data: TenderDataRow[];
+  daily_paper: DailyPaperRow[];
+  notice: NoticeRow[];
+  notice_type_dict: NoticeTypeDictRow[];
+  file_attachment: FileAttachmentRow[];
+  sys_role: SysRoleRow[];
+  sys_user: SysUserRow[];
+};
+
+const STATIC_DB: DataTableMap = {
   project: projectRows,
   tender: tenderRows,
   project_type: projectTypeRows,
@@ -455,9 +480,23 @@ export const DB_DATA = {
   file_attachment: fileAttachmentRows,
   sys_role: sysRoleRows,
   sys_user: sysUserRows,
-} as const;
+};
 
-export type TableName = keyof typeof DB_DATA;
+// 静态数据登记为回落副本；之后的真实数据由 CatalogProvider 注入运行时容器。
+initCatalogStore(STATIC_DB)
+
+/**
+ * 全站数据表入口。用代理指向 catalogStore 的当前数据：真实登录并成功加载后，
+ * 所有页面、组件与工具函数（progressOf / tenderProgress / searchAll / media.ts …）
+ * 无需改动即可读到线上数据；未登录、演示登录或接口失败时自动回落到 STATIC_DB。
+ */
+export const DB_DATA: DataTableMap = new Proxy({} as DataTableMap, {
+  get(_target, key: string | symbol) {
+    return getCatalogDB()[key as TableName]
+  },
+});
+
+export type TableName = keyof DataTableMap;
 
 /** 表名 → 中文名 */
 export const TABLE_LABELS: Record<TableName, string> = {
@@ -489,7 +528,7 @@ export const FIELD_LABELS: Record<TableName, Record<string, string>> = {
   project_type: {
     id: 'ID', project_id: '项目区', tender_id: '标段', type: '工程类型', name: '工程名称',
     standards: '规格/宽度', quantity: '数量/长度', contract_price: '综合单价（元）',
-    description: '描述', dimension: '坐标字段1（待确认经纬度）', longitude: '经度',
+    description: '描述', dimension: '纬度', longitude: '经度',
     road_icon: '道路图标', green_icon: '绿化图标',
     gmt_create: '创建时间', gmt_modified: '更新时间', is_deleted: '已删除',
   },
@@ -568,16 +607,20 @@ export function byField<T>(rows: T[], field: keyof T, value: T[keyof T]): T[] {
   return rows.filter((row) => row[field] === value);
 }
 
-/** 取某工程量的进度项（按定义顺序） */
+/** 取某工程量的进度项（后端有 sort_order 时用后端顺序，演示数据用静态定义顺序） */
 export function progressOf(proTypeId: number): (ProjectProcessRow & { label: string })[] {
-  const items = byField(projectProcessRows, 'pro_type_id', proTypeId);
-  const parent = projectTypeRows.find((row) => row.id === proTypeId);
+  const items = byField(DB_DATA.project_process, 'pro_type_id', proTypeId);
+  const parent = DB_DATA.project_type.find((row) => row.id === proTypeId);
   const order = parent ? (PROGRESS_ITEMS_BY_TYPE[parent.type] ?? []) : [];
+  const runtimeOrder = items.every((item) => typeof item.sort_order === 'number');
   return [...items]
     .sort((a, b) => {
+      if (runtimeOrder && a.sort_order != null && b.sort_order != null) {
+        return a.sort_order - b.sort_order;
+      }
       const ia = order.indexOf(a.item_key);
       const ib = order.indexOf(b.item_key);
       return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
     })
-    .map((item) => ({ ...item, label: PROGRESS_ITEM_LABELS[item.item_key] ?? item.item_key }));
+    .map((item) => ({ ...item, label: item.label ?? PROGRESS_ITEM_LABELS[item.item_key] ?? item.item_key }));
 }

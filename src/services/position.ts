@@ -1,5 +1,6 @@
 import type { ProjectTypeRow } from '../constant/rural_areas-data'
 import { readSession } from './session'
+import { updateEngineeringPosition } from './engineeringUpdate'
 
 /** 地图坐标：与首页口径一致，longitude 为经度、dimension 为纬度 */
 export type GeoPosition = { lng: number; lat: number }
@@ -11,8 +12,7 @@ export type ApiGeoPoint = GeoPosition & {
   type: string
 }
 
-const STORAGE_KEY = 'biyang.engineering.positions'
-/** 后端地理位置缓存：与上面的「本机手动定位」分开存放，按登录账号隔离 */
+/** 后端地理位置缓存：首页位置服务使用，按登录账号隔离 */
 const API_POINTS_KEY = 'biyang.engineering.apiPositions.v1'
 
 type ApiPointsCache = {
@@ -24,34 +24,6 @@ function currentAccount(): string {
   return readSession()?.user.account ?? ''
 }
 
-function readOverrides(): Record<string, GeoPosition> {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY)
-    if (!raw) return {}
-    const parsed: unknown = JSON.parse(raw)
-    if (!parsed || typeof parsed !== 'object') return {}
-    const result: Record<string, GeoPosition> = {}
-    for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
-      if (!value || typeof value !== 'object') continue
-      const candidate = value as Partial<GeoPosition>
-      const lng = Number(candidate.lng)
-      const lat = Number(candidate.lat)
-      if (Number.isFinite(lng) && Number.isFinite(lat)) result[key] = { lng, lat }
-    }
-    return result
-  } catch {
-    return {}
-  }
-}
-
-function writeOverrides(overrides: Record<string, GeoPosition>): void {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(overrides))
-  } catch {
-    // 隐私模式下忽略存储失败，当前会话内的内存数据仍会更新
-  }
-}
-
 function validPoint(value: unknown): value is ApiGeoPoint {
   if (!value || typeof value !== 'object') return false
   const p = value as Partial<ApiGeoPoint>
@@ -61,8 +33,7 @@ function validPoint(value: unknown): value is ApiGeoPoint {
 }
 
 /**
- * 保存后端下发的全部工程量坐标。缓存按账号隔离，切换账号后旧账号的点位不会被读到；
- * 本机手动定位记录（STORAGE_KEY）保持独立且优先级更高，其它页面行为不变。
+ * 保存后端下发的全部工程量坐标。缓存按账号隔离，切换账号后旧账号的点位不会被读到。
  */
 export function cacheApiPositions(points: ApiGeoPoint[]): number {
   const safe = points.filter(validPoint)
@@ -92,30 +63,47 @@ export function readApiPoints(): ApiGeoPoint[] {
   }
 }
 
-/**
- * 读取工程坐标：本机手动定位 > 后端下发点位 > 静态数据。
- * 无有效坐标返回 null。
- */
-export function engineeringPosition(row: ProjectTypeRow): GeoPosition | null {
-  const override = readOverrides()[String(row.id)]
-  if (override) return override
-  const apiPoint = readApiPoints().find((point) => String(point.id) === String(row.id))
-  if (apiPoint) return { lng: apiPoint.lng, lat: apiPoint.lat }
-  const lng = Number(row.longitude)
-  const lat = Number(row.dimension)
-  if (!Number.isFinite(lng) || !Number.isFinite(lat) || lng === 0 || lat === 0) return null
-  return { lng, lat }
+/** 位置写入服务器后同步首页点位缓存，保证首页地图也能立即拿到新坐标 */
+function syncApiPoint(row: ProjectTypeRow, position: GeoPosition): void {
+  const points = readApiPoints()
+  const next: ApiGeoPoint = {
+    id: row.id, name: row.name, type: row.type, lng: position.lng, lat: position.lat,
+  }
+  const index = points.findIndex((point) => String(point.id) === String(row.id))
+  if (index >= 0) points[index] = next
+  else points.push(next)
+  try {
+    window.localStorage.setItem(API_POINTS_KEY, JSON.stringify({
+      account: currentAccount(), points,
+    } satisfies ApiPointsCache))
+  } catch {
+    // 隐私模式下忽略存储失败
+  }
 }
 
 /**
- * 保存工程坐标：同步内存数据与本机记录，首页点位、详情地图即时生效。
- * 后端 /api/projectType/update 的 DTO 暂不含坐标字段，接口就绪后只需替换本函数的持久化实现。
+ * 读取工程坐标：以服务器整树写入的运行时行为准（catalogApi 已把线上
+ * dimension=经度 / longitude=纬度 交换成前端 longitude=经度 / dimension=纬度）；
+ * 整树未带坐标时回落到首页位置服务的后端点位缓存。
+ *
+ * 不再读取任何「本机手动定位覆盖」——位置更新统一写 POST /api/projectType/update。
  */
-export function saveEngineeringPosition(row: ProjectTypeRow, position: GeoPosition): GeoPosition {
-  const overrides = readOverrides()
-  overrides[String(row.id)] = position
-  writeOverrides(overrides)
-  row.longitude = String(position.lng)
-  row.dimension = String(position.lat)
+export function engineeringPosition(row: ProjectTypeRow): GeoPosition | null {
+  const lng = Number(row.longitude)
+  const lat = Number(row.dimension)
+  if (Number.isFinite(lng) && Number.isFinite(lat) && lng !== 0 && lat !== 0) return { lng, lat }
+  const apiPoint = readApiPoints().find((point) => String(point.id) === String(row.id))
+  if (apiPoint) return { lng: apiPoint.lng, lat: apiPoint.lat }
+  return null
+}
+
+/**
+ * 更新工程坐标：统一走 POST /api/projectType/update 写服务器，成功后即时同步
+ * 运行时行（由更新服务处理）与首页点位缓存，再由 CatalogProvider 重拉整树重建。
+ * 不再写本机坐标覆盖、不再做本机持久化。
+ */
+export async function saveEngineeringPosition(row: ProjectTypeRow, position: GeoPosition): Promise<GeoPosition> {
+  await updateEngineeringPosition(row, position, '工程位置已保存到服务器，正在刷新')
+  syncApiPoint(row, position)
   return position
 }

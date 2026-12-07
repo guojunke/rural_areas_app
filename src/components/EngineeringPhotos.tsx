@@ -3,64 +3,45 @@ import { createPortal } from 'react-dom'
 import EmptyState from './EmptyState'
 import MediaLightbox from './MediaLightbox'
 import type { MediaItem } from './media'
-import heroImage from '../assets/hero.png'
 import type { ProjectTypeRow } from '../constant/rural_areas-data'
 import {
   ENGINEERING_IMAGE_LIMITS,
-  fetchRemoteEngineeringImages,
-  hydrateEngineeringImages,
-  imageApiEnabled,
+  IMAGE_KIND_LABELS,
+  UPLOAD_CATEGORY_LABELS,
+  consumeImageNotice,
+  imageUploadEnabled,
   listEngineeringImages,
-  removeEngineeringImage,
+  serverImagesAvailable,
   uploadEngineeringImages,
-  type EngineeringImage,
+  type UploadCategory,
 } from '../services/engineeringImages'
 import './EngineeringPhotos.css'
 
 type Notice = { text: string; ok: boolean }
-type PhotoState = { id: number; images: EngineeringImage[]; notice: Notice | null }
 
-function readImages(row: ProjectTypeRow): EngineeringImage[] {
-  hydrateEngineeringImages(row)
-  return listEngineeringImages(row)
-}
+const UPLOAD_CATEGORIES: UploadCategory[] = ['environment', 'drawing']
 
-/** 工程图片：拍照/图库上传、缩略图回显、点击查看大图 */
+/**
+ * 工程图片：只展示服务器上的图片，按工程量绑定；上传只写服务器，不做任何本机缓存。
+ * 目录数据替换由 CatalogProvider 的 key={version} 重挂载路由子树完成，
+ * 组件每次挂载直接重读运行时数据即可，无需再订阅 version（重复订阅会导致 DOM 删除冲突）。
+ */
 export default function EngineeringPhotos({ engineering }: { engineering: ProjectTypeRow }) {
-  // 图片与提示按工程 id 存放，切换到另一项工程时旧状态自动失效，无需重置 effect
-  const [photoState, setPhotoState] = useState<PhotoState>(() => ({
-    id: engineering.id,
-    images: readImages(engineering),
-    notice: null,
-  }))
+  // 上传成功后目录刷新会重挂载子树，提示由模块级一次性消息跨重挂载带过来
+  const [notice, setNotice] = useState<Notice | null>(() => {
+    const message = consumeImageNotice()
+    return message ? { text: message, ok: true } : null
+  })
   const [uploading, setUploading] = useState(false)
   const [sheetOpen, setSheetOpen] = useState(false)
+  // 后端 uploadImages 必填 category，决定图片归入现场照片还是设计图纸
+  const [category, setCategory] = useState<UploadCategory>('environment')
   const [preview, setPreview] = useState<MediaItem | null>(null)
   const cameraRef = useRef<HTMLInputElement>(null)
   const galleryRef = useRef<HTMLInputElement>(null)
-  const stateMatches = photoState.id === engineering.id
-  const images = stateMatches ? photoState.images : readImages(engineering)
-  const notice = stateMatches ? photoState.notice : null
 
-  // 接口可用时补充读取库内图片（异步，失败静默降级）
-  useEffect(() => {
-    let cancelled = false
-    if (imageApiEnabled()) {
-      void fetchRemoteEngineeringImages(engineering).then((remote) => {
-        if (cancelled || remote.length === 0) return
-        setPhotoState((state) => {
-          const current = state.id === engineering.id ? state.images : readImages(engineering)
-          const known = new Set(current.map((image) => image.url))
-          return {
-            id: engineering.id,
-            images: [...current, ...remote.filter((image) => !known.has(image.url))],
-            notice: state.notice,
-          }
-        })
-      })
-    }
-    return () => { cancelled = true }
-  }, [engineering])
+  // 每次挂载都从运行时目录数据重读，不保留任何本机图片状态
+  const images = listEngineeringImages(engineering)
 
   // 上传面板打开时锁定背景滚动，支持 Esc 关闭
   useEffect(() => {
@@ -77,63 +58,31 @@ export default function EngineeringPhotos({ engineering }: { engineering: Projec
     }
   }, [sheetOpen])
 
-  async function handleFiles(event: ChangeEvent<HTMLInputElement>) {
+  async function handleFiles(event: ChangeEvent<HTMLInputElement>, uploadCategory: UploadCategory) {
     const files = Array.from(event.target.files ?? [])
     event.target.value = '' // 允许再次选择同一文件
     if (files.length === 0) return
     setUploading(true)
-    setPhotoState((state) => ({ ...state, id: engineering.id, notice: null }))
+    setNotice(null)
     try {
-      const result = await uploadEngineeringImages(engineering, files)
-      setPhotoState((state) => {
-        const current = state.id === engineering.id ? state.images : readImages(engineering)
-        return {
-          id: engineering.id,
-          images: [
-            ...result.images,
-            ...current.filter((image) => !result.images.some((next) => next.id === image.id)),
-          ],
-          notice: { text: result.message, ok: true },
-        }
-      })
+      const result = await uploadEngineeringImages(engineering, files, uploadCategory)
+      // 上传接口只返回成功，图片由 CatalogProvider 重新拉取整棵树后重建
+      setNotice({ text: result.message, ok: true })
     } catch (error) {
-      setPhotoState((state) => ({
-        ...state,
-        id: engineering.id,
-        notice: { text: error instanceof Error ? error.message : '上传失败，请稍后重试', ok: false },
-      }))
+      setNotice({ text: error instanceof Error ? error.message : '上传失败，请稍后重试', ok: false })
     } finally {
       setUploading(false)
     }
   }
 
-  function handleRemove(image: EngineeringImage) {
-    if (!removeEngineeringImage(engineering, image)) {
-      setPhotoState((state) => ({
-        ...state,
-        id: engineering.id,
-        notice: { text: '移除失败，请稍后重试', ok: false },
-      }))
-      return
-    }
-    setPhotoState((state) => {
-      const current = state.id === engineering.id ? state.images : readImages(engineering)
-      return {
-        id: engineering.id,
-        images: current.filter((item) => item.id !== image.id),
-        notice: { text: '已移除本机图片，库内图片不受影响', ok: true },
-      }
-    })
-  }
-
   function handleImageError(event: SyntheticEvent<HTMLImageElement>) {
-    const target = event.currentTarget
-    if (target.dataset.fallback) return
-    target.dataset.fallback = '1'
-    target.src = heroImage
+    // 不替换成本地兜底图：只标注加载失败，避免把本机图片混入服务器数据
+    event.currentTarget.closest('.eng-photos__thumb')?.classList.add('is-failed')
   }
 
   const full = images.length >= ENGINEERING_IMAGE_LIMITS.maxCount
+  const canUpload = imageUploadEnabled()
+  const hasServer = serverImagesAvailable()
 
   return (
     <section className="eng-photos" aria-label="工程图片">
@@ -144,17 +93,24 @@ export default function EngineeringPhotos({ engineering }: { engineering: Projec
           type="button"
           className="eng-photos__add"
           onClick={() => setSheetOpen(true)}
-          disabled={uploading || full}
+          disabled={uploading || full || !canUpload}
         >
           {uploading ? '正在上传…' : '上传图片'}
         </button>
       </div>
       <p className="eng-photos__hint">
-        支持拍照或从图库选择；库内图片初始自动读取，新增图片上传后立即回显。单张不超过 10 MB，最多 9 张。
+        {hasServer
+          ? '图片来自服务器（现场照片 / 设计图纸 / 定位图标），按工程量自动绑定；上传后立即从服务器刷新，不在本机保存。单张不超过 10 MB，最多 9 张。'
+          : '登录后查看该工程量在服务器上的图片。'}
       </p>
 
       {images.length === 0 ? (
-        <EmptyState title="暂无工程图片" description="点击上传，拍照或从图库选择" compact icon="notice" />
+        <EmptyState
+          title={hasServer ? '服务器暂无工程图片' : '暂无服务器图片'}
+          description={hasServer ? '点击上传，拍照或从图库选择' : '请使用真实账号登录，图片从服务器实时获取'}
+          compact
+          icon="notice"
+        />
       ) : (
         <ul className="eng-photos__grid">
           {images.map((image) => (
@@ -174,16 +130,8 @@ export default function EngineeringPhotos({ engineering }: { engineering: Projec
                 <img src={image.url} alt="" loading="lazy" onError={handleImageError} />
               </button>
               <span className="eng-photos__caption">
-                {image.source === 'local' ? '本机上传' : '库内图片'}
+                {image.kind ? IMAGE_KIND_LABELS[image.kind] : '服务器图片'}
               </span>
-              {image.source === 'local' && (
-                <button
-                  type="button"
-                  className="eng-photos__remove"
-                  aria-label={`删除图片：${image.name}`}
-                  onClick={() => handleRemove(image)}
-                >×</button>
-              )}
             </li>
           ))}
         </ul>
@@ -204,11 +152,24 @@ export default function EngineeringPhotos({ engineering }: { engineering: Projec
           >
             <div className="eng-photos__sheet-head">
               <strong>添加工程图片</strong>
-              <span>拍照或从图库选择，最多 9 张</span>
+              <span>先选择图片类型，再选择来源；图片只保存在服务器</span>
+            </div>
+            <div className="eng-photos__categories" role="group" aria-label="图片类型">
+              {UPLOAD_CATEGORIES.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  className="eng-photos__category"
+                  aria-pressed={category === item}
+                  onClick={() => setCategory(item)}
+                >
+                  {UPLOAD_CATEGORY_LABELS[item]}
+                </button>
+              ))}
             </div>
             <button
               type="button"
-              className="eng-photos__sheet-item"
+              className="eng-photos__sheet-item is-primary"
               onClick={() => { setSheetOpen(false); cameraRef.current?.click() }}
             >拍照</button>
             <button
@@ -230,7 +191,7 @@ export default function EngineeringPhotos({ engineering }: { engineering: Projec
         capture="environment"
         multiple
         aria-label="拍照上传工程图片"
-        onChange={(event) => { void handleFiles(event) }}
+        onChange={(event) => { void handleFiles(event, category) }}
       />
       <input
         ref={galleryRef}
@@ -239,7 +200,7 @@ export default function EngineeringPhotos({ engineering }: { engineering: Projec
         accept="image/*"
         multiple
         aria-label="从图库选择工程图片"
-        onChange={(event) => { void handleFiles(event) }}
+        onChange={(event) => { void handleFiles(event, category) }}
       />
 
       {preview && <MediaLightbox item={preview} onClose={() => setPreview(null)} />}

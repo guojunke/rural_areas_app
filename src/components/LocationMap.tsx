@@ -109,36 +109,48 @@ export default function LocationMap({
     const getPosition = geolocation.getCurrentPosition ?? geolocation.getCurrent
     if (typeof getPosition !== 'function') return
     setLocating(true)
-    getPosition.call(geolocation, (status: string, result: any) => {
-      setLocating(false)
-      if (status !== 'complete' || !result?.position) {
-        if (currentPoints.length > 0) map.setFitView()
-        return
-      }
-      const position = result.position
-      if (!Number.isFinite(position.lng) || !Number.isFinite(position.lat)) return
-      map.setCenter([position.lng, position.lat])
-      map.setZoom(14)
-      onLocate?.({ lng: position.lng, lat: position.lat })
-      nearbyStarRef.current?.setMap(null)
-      nearbyStarRef.current = null
-      if (!showNearbyStar) return
-      const nearbyPosition = offsetCoordinates(position.lng, position.lat, 500, 90)
-      const markerSize = 20
-      const nearbyStar = new window.AMap.Marker({
-        position: nearbyPosition,
-        map,
-        zIndex: 200,
-        offset: new window.AMap.Pixel(-markerSize / 2, -markerSize / 2),
-        icon: new window.AMap.Icon({
-          size: new window.AMap.Size(markerSize, markerSize),
-          image: STAR_ICON,
-          imageSize: new window.AMap.Size(markerSize, markerSize),
-        }),
-        title: '距当前位置东侧约500米',
+    try {
+      getPosition.call(geolocation, (status: string, result: any) => {
+        // 定位是异步的：期间目录刷新可能重挂载组件并 destroy 地图。
+        // 此时必须丢弃回调，否则 SDK 会在已销毁的 map 上执行并抛出
+        // “Cannot read properties of undefined (reading 'getAllOverlays')”之类的内部异常。
+        if (mapRef.current !== map) return
+        setLocating(false)
+        try {
+          if (status !== 'complete' || !result?.position) {
+            if (currentPoints.length > 0) map.setFitView()
+            return
+          }
+          const position = result.position
+          if (!Number.isFinite(position.lng) || !Number.isFinite(position.lat)) return
+          map.setCenter([position.lng, position.lat])
+          map.setZoom(14)
+          onLocate?.({ lng: position.lng, lat: position.lat })
+          nearbyStarRef.current?.setMap(null)
+          nearbyStarRef.current = null
+          if (!showNearbyStar) return
+          const nearbyPosition = offsetCoordinates(position.lng, position.lat, 500, 90)
+          const markerSize = 20
+          const nearbyStar = new window.AMap.Marker({
+            position: nearbyPosition,
+            map,
+            zIndex: 200,
+            offset: new window.AMap.Pixel(-markerSize / 2, -markerSize / 2),
+            icon: new window.AMap.Icon({
+              size: new window.AMap.Size(markerSize, markerSize),
+              image: STAR_ICON,
+              imageSize: new window.AMap.Size(markerSize, markerSize),
+            }),
+            title: '距当前位置东侧约500米',
+          })
+          nearbyStarRef.current = nearbyStar
+        } catch {
+          // 第三方 SDK 在地图销毁期抛出的异常不应冒泡成未处理的 Promise rejection
+        }
       })
-      nearbyStarRef.current = nearbyStar
-    })
+    } catch {
+      if (mapRef.current === map) setLocating(false)
+    }
   }, [currentPoints, showNearbyStar, onLocate])
 
   // 进入可视区域才初始化地图
@@ -212,7 +224,7 @@ export default function LocationMap({
       cancelled = true
       nearbyStarRef.current?.setMap(null)
       nearbyStarRef.current = null
-      mapRef.current?.destroy?.()
+      try { mapRef.current?.destroy?.() } catch { /* SDK 销毁期内部异常不应冒泡 */ }
       mapRef.current = null
       geolocationRef.current = null
     }
@@ -220,40 +232,44 @@ export default function LocationMap({
 
   return (
     <div className={`location-map${compact ? ' location-map--compact' : ''}`}>
-      <div className="location-map__canvas" ref={containerRef} aria-label={ariaLabel}>
-        {!hasAMapKey ? (
-          <div className="location-map__fallback" role="status">
-            <div className="location-map__grid" aria-hidden="true" />
-            <span className="location-map__pin" aria-hidden="true" />
-            <p className="location-map__fallback-title">地图未配置</p>
-            <p className="location-map__fallback-text">请配置 VITE_AMAP_KEY 后重启开发服务器。</p>
-          </div>
-        ) : mapState === 'loading' || (visible && mapState === 'idle') ? (
-          <p className="location-map__hint" role="status">正在加载地图…</p>
-        ) : mapState === 'error' ? (
-          <div className="location-map__fallback" role="status">
-            <div className="location-map__grid" aria-hidden="true" />
-            <p className="location-map__fallback-title">地图加载失败</p>
-            <p className="location-map__fallback-text">请检查网络连接与地图 Key 配置。</p>
-          </div>
-        ) : null}
+      {/* 高德 SDK 独占容器：React 不渲染任何子节点，避免第三方重排 DOM 后卸载时 removeChild 冲突 */}
+      <div className="location-map__canvas" ref={containerRef} aria-label={ariaLabel} />
 
-        {hasAMapKey && showLocateControl && mapState === 'ready' && (
-          <button
-            type="button"
-            className={`location-map__locate${locating ? ' is-locating' : ''}`}
-            onClick={locateCurrent}
-            aria-label="锁定当前位置"
-            title="锁定当前位置"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <circle cx="12" cy="12" r="3.2" />
-              <circle cx="12" cy="12" r="8" strokeDasharray="3 2.4" />
-              <path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" />
-            </svg>
-          </button>
-        )}
-      </div>
+      {/* 状态层与控件作为兄弟覆盖层，不参与地图容器的 DOM 管理 */}
+      {!hasAMapKey ? (
+        <div className="location-map__fallback" role="status">
+          <div className="location-map__grid" aria-hidden="true" />
+          <span className="location-map__pin" aria-hidden="true" />
+          <p className="location-map__fallback-title">地图未配置</p>
+          <p className="location-map__fallback-text">请配置 VITE_AMAP_KEY 后重启开发服务器。</p>
+        </div>
+      ) : mapState === 'error' ? (
+        <div className="location-map__fallback" role="status">
+          <div className="location-map__grid" aria-hidden="true" />
+          <p className="location-map__fallback-title">地图加载失败</p>
+          <p className="location-map__fallback-text">请检查网络连接与地图 Key 配置。</p>
+        </div>
+      ) : null}
+
+      {hasAMapKey && (mapState === 'loading' || (visible && mapState === 'idle')) && (
+        <p className="location-map__hint" role="status">正在加载地图…</p>
+      )}
+
+      {hasAMapKey && showLocateControl && mapState === 'ready' && (
+        <button
+          type="button"
+          className={`location-map__locate${locating ? ' is-locating' : ''}`}
+          onClick={locateCurrent}
+          aria-label="锁定当前位置"
+          title="锁定当前位置"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="3.2" />
+            <circle cx="12" cy="12" r="8" strokeDasharray="3 2.4" />
+            <path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" />
+          </svg>
+        </button>
+      )}
     </div>
   )
 }

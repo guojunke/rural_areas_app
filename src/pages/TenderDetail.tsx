@@ -27,7 +27,6 @@ export default function TenderDetail() {
 
   const project = alive(DB_DATA.project).find((row) => row.id === tender.project_id)
   const engineerings = byField(DB_DATA.project_type, 'tender_id', tender.id).filter((row) => row.is_deleted !== 1)
-  const tenderData = byField(DB_DATA.tender_data, 'tender_id', tender.id).filter((row) => row.is_deleted !== 1)
 
   const engineeringItems: SubItem[] = engineerings.map((row) => ({
     key: `engineering-${row.id}`,
@@ -37,13 +36,7 @@ export default function TenderDetail() {
     to: engineeringDetailPath(row.id, tender.id),
     icon: 'road',
   }))
-  const documentItems: SubItem[] = tenderData.map((row) => ({
-    key: `tender-data-${row.id}`,
-    title: row.title,
-    subtitle: `${row.type ?? '未分类'} · ${row.remark ?? ''}`.trim(),
-    icon: 'notice',
-  }))
-  const relatedTotal = engineeringItems.length + documentItems.length
+  const relatedTotal = engineeringItems.length
 
   const tabs: DetailTab[] = [
     {
@@ -70,7 +63,6 @@ export default function TenderDetail() {
       content: (
         <div className="detail-tab-stack">
           <SubContentList title="工程量" items={engineeringItems} emptyText="该标段暂无工程量" />
-          <SubContentList title="标段资料" items={documentItems} emptyText="暂无标段资料" />
         </div>
       ),
     },

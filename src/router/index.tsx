@@ -5,6 +5,7 @@ import Login from '../pages/Login'
 import NotFound from '../pages/NotFound'
 import PageFallback from './PageFallback'
 import RequireAuth from './RequireAuth'
+import CatalogProvider from '../context/CatalogProvider'
 import {
   Search, Knowledge, Projects, ProjectDetail,   Tenders, TenderDetail, TenderEngineering,
   Engineering, EngineeringDetail, Documents, DocumentDetail, WorkLogs, Approvals, Notices,
@@ -18,7 +19,7 @@ function withSuspense(element: ReactNode) {
 export const routes: RouteObject[] = [
   { path: '/login', element: <Login /> },
   {
-    element: <RequireAuth />,
+    element: <CatalogProvider><RequireAuth /></CatalogProvider>,
     children: [
       { path: '/', element: <Home /> },
       { path: '/search', element: withSuspense(<Search />) },

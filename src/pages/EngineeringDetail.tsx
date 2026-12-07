@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { useParams, useSearchParams } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
@@ -9,10 +10,18 @@ import ProgressFlow from '../components/ProgressFlow'
 import QuickIcon from '../components/QuickIcon'
 import LocationMap, { type MapPoint } from '../components/LocationMap'
 import EngineeringPhotos from '../components/EngineeringPhotos'
-import { DB_DATA, alive, byField } from '../constant/rural_areas-data'
-import { MOCK_FLOW_STAGE_INDEX, engineeringTypeLabel } from '../constant/business'
+import { DB_DATA, alive, byField, type ProjectTypeRow } from '../constant/rural_areas-data'
+import { ENGINEERING_TYPE_LABELS, MOCK_FLOW_STAGE_INDEX, engineeringTypeLabel } from '../constant/business'
 import { amapNavigationUrl, getCurrentPosition } from '../services/amap'
 import { engineeringPosition, saveEngineeringPosition, type GeoPosition } from '../services/position'
+import { IMAGE_KIND_LABELS } from '../services/engineeringImages'
+import {
+  canEditEngineering,
+  clearEngineeringNotice,
+  consumeEngineeringNotice,
+  updateEngineeringDetails,
+  type EngineeringDetailsPatch,
+} from '../services/engineeringUpdate'
 import { tenderEngineeringPath, tenderListPath } from '../router/paths'
 import './ListPage.css'
 import './EngineeringDetail.css'
@@ -25,6 +34,32 @@ type ResourceRow = {
   remark?: string | null
   file_size?: number | null
   content_type?: string | null
+  image_kind?: 'environment' | 'drawing' | 'icon' | null
+}
+
+type Notice = { text: string; ok: boolean }
+
+/** 编辑表单：与后端 ProjectTypeUpdateRequest 的详情字段一一对应 */
+type EngineeringForm = {
+  name: string
+  type: string
+  standards: string
+  quantity: string
+  contractPrice: string
+  description: string
+}
+
+const TYPE_OPTIONS = Object.entries(ENGINEERING_TYPE_LABELS)
+
+function toForm(row: ProjectTypeRow): EngineeringForm {
+  return {
+    name: row.name ?? '',
+    type: row.type || 'OTHER',
+    standards: row.standards ?? '',
+    quantity: row.quantity ?? '',
+    contractPrice: row.contract_price != null ? String(row.contract_price) : '',
+    description: row.description ?? '',
+  }
 }
 
 function formatPosition(position: GeoPosition): string {
@@ -43,7 +78,12 @@ export default function EngineeringDetail() {
   const [params] = useSearchParams()
   const engineeringId = Number(id)
   const engineering = alive(DB_DATA.project_type).find((row) => row.id === engineeringId)
-  // 定位结果按工程 id 存放，切换工程时旧状态自动失效，无需额外的重置 effect
+
+  // 更新成功后目录刷新会重挂载子树，结果由更新服务的模块级一次性消息带过来
+  const [notice, setNotice] = useState<Notice | null>(() => consumeEngineeringNotice())
+  // 编辑面板打开时才按当前行初始化表单，切换工程无需额外同步 effect
+  const [form, setForm] = useState<EngineeringForm | null>(null)
+  const [saving, setSaving] = useState(false)
   const [positionState, setPositionState] = useState<PositionState>({
     id: engineeringId, position: null, message: '', locating: false,
   })
@@ -51,13 +91,15 @@ export default function EngineeringDetail() {
   const currentPosition = stateMatches ? positionState.position : null
   const positionMessage = stateMatches ? positionState.message : ''
   const locating = stateMatches ? positionState.locating : false
+  const canEdit = canEditEngineering()
   const handleLocated = useCallback((position: GeoPosition) => {
     setPositionState((state) => state.id === engineeringId
       ? { ...state, position }
       : { id: engineeringId, position, message: '', locating: false })
   }, [engineeringId])
 
-  // 坐标来自静态数据或本机更新记录，随渲染读取；依赖用经纬度原语稳定地图引用
+  // 坐标来自服务器整树数据（catalogApi 已交换经纬度语义），随渲染读取；
+  // 依赖用经纬度原语稳定地图引用
   const savedPosition = engineering ? engineeringPosition(engineering) : null
   const savedLng = savedPosition?.lng
   const savedLat = savedPosition?.lat
@@ -108,24 +150,61 @@ export default function EngineeringDetail() {
 
   const resourceGroups = [
     { label: '关联资料', rows: documents as ResourceRow[] },
-    { label: '工程图标', rows: attachments as ResourceRow[] },
+    { label: '工程图片', rows: attachments as ResourceRow[] },
   ]
   const resourceTotal = resourceGroups.reduce((sum, group) => sum + group.rows.length, 0)
 
+  async function handleSaveDetails(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!form) return
+    const name = form.name.trim()
+    if (!name) {
+      setNotice({ text: '工程名称不能为空', ok: false })
+      return
+    }
+    setSaving(true)
+    clearEngineeringNotice()
+    try {
+      const patch: EngineeringDetailsPatch = {
+        name,
+        type: form.type,
+        standards: form.standards,
+        quantity: form.quantity,
+        contractPrice: form.contractPrice.trim() === '' ? null : Number(form.contractPrice),
+        description: form.description,
+      }
+      if (patch.contractPrice != null && !Number.isFinite(patch.contractPrice)) {
+        throw new Error('综合单价必须是数字')
+      }
+      await updateEngineeringDetails(activeEngineering, patch, '工程详情已保存到服务器，正在刷新')
+      setForm(null)
+    } catch (error) {
+      setNotice({ text: error instanceof Error ? error.message : '保存失败，请稍后重试', ok: false })
+    } finally {
+      setSaving(false)
+    }
+  }
+
   async function handleUploadPosition() {
+    if (!canEdit) {
+      setPositionState((state) => ({
+        ...state, id: engineeringId, locating: false, message: '请使用真实账号登录后更新位置',
+      }))
+      return
+    }
     setPositionState((state) => ({ ...state, id: engineeringId, locating: true, message: '' }))
     try {
       const position = currentPosition ?? await getCurrentPosition()
-      saveEngineeringPosition(activeEngineering, position)
+      await saveEngineeringPosition(activeEngineering, position)
       setPositionState((state) => ({
-        ...state, id: engineeringId, position, locating: false, message: '当前位置已上传，并同步到首页地图',
+        ...state, id: engineeringId, position, locating: false, message: '位置已保存到服务器，并同步到首页地图',
       }))
     } catch (error) {
       setPositionState((state) => ({
         ...state,
         id: engineeringId,
         locating: false,
-        message: `获取当前位置失败：${error instanceof Error ? error.message : '请稍后重试'}`,
+        message: `更新位置失败：${error instanceof Error ? error.message : '请稍后重试'}`,
       }))
     }
   }
@@ -139,9 +218,11 @@ export default function EngineeringDetail() {
           // hash 文件名截短，避免一长串字符破坏视觉
           const baseName = rawTitle.replace(/\.[^.]+$/, '')
           const title = /^[0-9a-f]{16,}$/i.test(baseName) ? `${baseName.slice(0, 8)}…${rawTitle.match(/\.[^.]+$/)?.[0] ?? ''}` : rawTitle
-          const meta = row.file_size != null
-            ? `${(row.file_size / 1024 / 1024).toFixed(2)} MB · ${row.content_type ?? '附件'}`
-            : `${row.type ?? '未分类'} · ${row.remark ?? ''}`.trim()
+          const meta = row.image_kind
+            ? `${IMAGE_KIND_LABELS[row.image_kind]} · 服务器图片`
+            : row.file_size != null
+              ? `${(row.file_size / 1024 / 1024).toFixed(2)} MB · ${row.content_type ?? '附件'}`
+              : `${row.type ?? '未分类'} · ${row.remark ?? ''}`.trim()
           return (
             <li key={row.id} className="eng-resource-list__item">
               <span className="eng-resource-list__icon"><QuickIcon name="notice" /></span>
@@ -160,6 +241,22 @@ export default function EngineeringDetail() {
       label: '概览',
       content: (
         <div className="eng-overview">
+          {notice && (
+            <p className={`eng-update-notice${notice.ok ? '' : ' is-error'}`} role="status">
+              <span>{notice.text}</span>
+              <button type="button" onClick={() => setNotice(null)} aria-label="关闭提示">×</button>
+            </p>
+          )}
+          <div className="eng-overview__head">
+            <h3>工程信息</h3>
+            <button
+              type="button"
+              className="eng-overview__edit"
+              onClick={() => { setForm(toForm(activeEngineering)); setNotice(null) }}
+              disabled={!canEdit || saving}
+              title={canEdit ? '编辑工程详情并保存到服务器' : '请使用真实账号登录后编辑'}
+            >编辑详情</button>
+          </div>
           <div className="eng-overview__stats">
             <div><span>工程类型</span><strong>{engineeringTypeLabel(engineering.type)}</strong></div>
             <div><span>规格</span><strong>{engineering.standards ?? '—'}</strong></div>
@@ -215,9 +312,10 @@ export default function EngineeringDetail() {
                 type="button"
                 className="eng-position__upload"
                 onClick={handleUploadPosition}
-                disabled={locating}
+                disabled={locating || !canEdit}
+                title={canEdit ? '把当前位置写入服务器' : '请使用真实账号登录后更新位置'}
               >
-                {locating ? '正在获取位置…' : '更新上传当前位置'}
+                {locating ? '正在保存位置…' : '更新上传当前位置'}
               </button>
             </div>
             {positionMessage && <p className="eng-position__message" role="status">{positionMessage}</p>}
@@ -258,6 +356,80 @@ export default function EngineeringDetail() {
         description={`${engineeringTypeLabel(engineering.type)} · ${engineering.standards ?? '规格未填'}`}
       />
       <DetailTabs tabs={tabs} storageKey={`detail-tab-engineering-${engineering.id}`} />
+
+      {form && createPortal(
+        <div className="eng-edit__backdrop" onClick={() => { if (!saving) setForm(null) }}>
+          <form
+            className="eng-edit__sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label="编辑工程详情"
+            onSubmit={handleSaveDetails}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="eng-edit__head">
+              <strong>编辑工程详情</strong>
+              <span>保存后写入服务器，并从服务器刷新；图片上传保持独立入口</span>
+            </div>
+            <div className="eng-edit__grid">
+              <label className="eng-edit__field">
+                <span>工程名称 <i aria-hidden="true">*</i></span>
+                <input
+                  value={form.name}
+                  maxLength={128}
+                  required
+                  aria-label="工程名称"
+                  onChange={(event) => setForm({ ...form, name: event.target.value })}
+                />
+              </label>
+              <label className="eng-edit__field">
+                <span>工程类型</span>
+                <select
+                  value={form.type}
+                  aria-label="工程类型"
+                  onChange={(event) => setForm({ ...form, type: event.target.value })}
+                >
+                  {TYPE_OPTIONS.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+                </select>
+              </label>
+              <label className="eng-edit__field">
+                <span>规格</span>
+                <input value={form.standards} aria-label="规格" onChange={(event) => setForm({ ...form, standards: event.target.value })} />
+              </label>
+              <label className="eng-edit__field">
+                <span>数量</span>
+                <input value={form.quantity} aria-label="数量" onChange={(event) => setForm({ ...form, quantity: event.target.value })} />
+              </label>
+              <label className="eng-edit__field">
+                <span>综合单价（元）</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={form.contractPrice}
+                  aria-label="综合单价"
+                  onChange={(event) => setForm({ ...form, contractPrice: event.target.value })}
+                />
+              </label>
+              <label className="eng-edit__field eng-edit__field--wide">
+                <span>描述</span>
+                <textarea
+                  rows={3}
+                  value={form.description}
+                  aria-label="描述"
+                  onChange={(event) => setForm({ ...form, description: event.target.value })}
+                />
+              </label>
+            </div>
+            <div className="eng-edit__actions">
+              <button type="submit" className="eng-edit__submit" disabled={saving}>
+                {saving ? '正在保存…' : '保存到服务器'}
+              </button>
+              <button type="button" className="eng-edit__cancel" onClick={() => setForm(null)} disabled={saving}>取消</button>
+            </div>
+          </form>
+        </div>,
+        document.body,
+      )}
     </main>
   )
 }

@@ -134,3 +134,25 @@
   color: var(--color-muted);
   font-size: var(--type-sm);
 }
+
+/* 数据来源标记：演示登录 / 接口失败回落时提示，实时数据全部成功时不显示 */
+.page-header__source {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  padding: 2px var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-muted);
+  font-size: var(--type-xs);
+}
+
+.page-header__source::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.55;
+}

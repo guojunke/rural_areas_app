@@ -85,4 +85,102 @@ pnpm dev
 4. **坐标语义**：`dimension` = 经度、`longitude` = 纬度（PC 原系统 `new AMap.LngLat(dimension, longitude)` 与后端实体注释一致；前端 `position.ts` 里的旧注释写反了，仅适用于旧 mock 数据）。`fetchEngineeringPositions()` 归一为 `{lng, lat}` 后按登录账号隔离缓存到 `biyang.engineering.apiPositions.v1`，`LocationMap` 合并后端点位与静态点位，手动定位记录优先级最高，其它页面行为不变。
 5. **演示兜底**：`src/hooks/useHomeData.ts` 只在「真实登录且持有 JWT」时请求后端；演示登录（无 token）或单模块接口失败时，对应模块回落本机演示数据，标题旁会出现「· 演示数据」。这样避免业务接口 401 把演示登录用户误踢回登录页。切换账号时缓存与内存数据立即失效，不会串用。
 
-除以上四个模块外，其余页面数据仍是本机演示数据。
+## 全站目录数据接入（2026-12-06）
+
+除首页四模块外，**所有有对应后端只读接口的页面**也已接入真实数据。做法不是逐页改请求，而是建一层统一目录数据服务，把线上 camelCase 字段映射成前端既有的 `DB_DATA`（snake_case）表结构：
+
+| 文件 | 职责 |
+| --- | --- |
+| `src/services/catalogApi.ts` | 按线上实测字段抓取并映射项目区树、进度、定位图标、通知单、标段资料、日报、影音、用户/角色；单个接口失败只跳过对应表 |
+| `src/services/catalogStore.ts` | 运行时数据表容器 + 订阅（version / meta），按账号隔离 |
+| `src/context/CatalogProvider.tsx` | 真实登录且持有 JWT 时加载；成功后替换数据并触发路由子树重挂载；切换账号/演示登录/目录接口失败时回落静态 mock |
+| `src/constant/rural_areas-data.ts` | `DB_DATA` 改为代理，始终指向运行时数据；`progressOf()` 跟随真实数据并采用后端工序中文名 |
+
+因为 `DB_DATA` 是代理，**所有沿用它的页面与工具函数零改动即可生效**：项目信息 / 项目详情、标段总览 / 详情、工程量列表 / 标段工程列表 / 工程详情、全局搜索（`searchAll`）、标段进度（`tenderProgress`）、首页进度兜底、媒体兜底、地图点位。
+
+接入的接口（均为线上 8082 实测字段）：
+
+- `GET /api/project/getBackendProjectIndex` → 项目区 → 标段 → 工程量整棵树（含 `standards`、`quantity`、`contractPrice`、`dimension` / `longitude`，以及每个工程量节点的 `environmentImageList` / `drawingImageList`）
+- `GET /api/progress/getTenderProgressList?projectId=&tenderId=`（逐标段）→ 工序进度明细，工程详情「施工进度」直接显示后端工序中文名与累计值
+- `GET /api/projectType/getPositionIconList` → 定位图标附件（`roadIconList`），单独写入 `project_type_position_icon`，**不与整树工程图片混用**
+- `GET /api/tenderData/listTenderData`、`/api/notice/listNotice`、`/api/notice/getAllNoticeType`、`/api/dailypaper/getDailyPaperList`、`/api/video/listVideoData` → 标段资料、通知单、通知类型、日报、影音附件（分页统一 `{dataList, total}`）
+- `POST /api/user/getPages`、`/api/user/getRole` → 用户/角色表
+- `POST /api/progress/update` → 工序进度写入（写操作，见下方「工序进度更新」）
+- 附件统一拼 `/file/download?fileName=`（免鉴权），地址绝对化后存入 `stored_path`
+
+**坐标交换**：线上 `dimension` = 经度、`longitude` = 纬度；前端 `DB_DATA` 历史语义是 `longitude` = 经度、`dimension` = 纬度（`position.ts` 据此解析）。`catalogApi` 映射时交换两者，保证首页点位缓存与详情页静态解析两条链路一致。
+
+**仍保持本机演示数据（无对应后端接口，或按需求保留）**：
+
+- 工程详情「审批流程」`ProgressFlow`——按需求暂不接入数据。
+- 政策文件 / 规范文件（`Documents`、`Knowledge`、`DocumentDetail`）——后端无资料库接口。
+- 施工日志 / 监理日志、监理通知单、节点审批——这些是纯前端交互模块（本地新增、回复、审核、状态流转），后端只提供通知单的**只读列表 + 删除**，字段与交互模型不匹配，强行替换会破坏现有功能；后端通知单数据已写入 `notice` 表并进入全局搜索。
+- 首页四模块仍由 `homeApi.ts` 独立加载（已验证），与目录数据指向同一后端、口径一致。
+
+**数据来源标记**：`PageHeader` 统一读取 `catalogStore` 状态——演示登录或目录数据回落时显示「本机演示数据」，实时数据但部分辅助接口失败时显示「部分数据未同步：…」，全部成功时不打扰用户。非超管账号看到的数据范围是后端按绑定项目/标段过滤的结果（实测施工单位账号只返回 4 项工程），属正常行为。
+
+## 工序进度更新（零本地缓存）
+
+工程详情「施工进度」的编辑统一走 `POST /api/progress/update`，契约来自 `rural_areas` 的 `ProgressController` / `ApiDtos.ProgressUpdateRequest` / `ProgressServiceImpl.update`：
+
+| 字段 | 值 | 说明 |
+| --- | --- | --- |
+| `proTypeId` | 工程量 id | 决定进度归属 |
+| `items[].key` | 进度项字典 key | 必须由后端 `ProcessItemDict` 校验通过 |
+| `items[].dayNum` | **本次新增量** | 后端按 `previousTotal + dayNum` 得到新累计值，要求 0-100 且累计 ≤ 100 |
+| `items[].totalNum` | 目标累计值 | 后端当前忽略，按 DTO 一并提交 |
+
+界面填的是「累计进度」，`services/projectProgress.ts` 的 `buildProgressPayload()` 统一换算成增量 `dayNum = 目标累计 - 当前累计`；累计值不允许回退（后端拒绝负增量）。成功后 `requestCatalogRefresh()` 重拉目录由服务器重建，不写 localStorage、不回写 `DB_DATA`；演示登录 / 回落态隐藏编辑按钮。保存结果用模块级一次性文本跨重挂载提示（与工程图片、工程详情更新一致）。
+
+## 工程图片：整树服务器数据绑定（零本地缓存）
+
+工程详情「概览 → 工程图片」**只显示服务器上的图片，不做任何本机缓存**：无 localStorage 键、无 dataUrl 回显、无 mock 假图回落；演示登录或未登录时直接显示空态提示。数据按后端 `getBackendProjectIndex` 的三层结构（项目区 → 标段 → 工程量）绑定，不再单独发图片查询：
+
+| 后端字段 | 写入 `file_attachment` | 展示分类 |
+| --- | --- | --- |
+| 工程量节点 `environmentImageList` | `business_type=project_type_icon`、`business_id=工程量 id` | 现场照片 |
+| 工程量节点 `drawingImageList` | 同上 | 设计图纸 |
+| `getPositionIconList` 的 `roadIconList` | `business_type=project_type_position_icon` | 定位图标（隔离存放，不混入工程图片） |
+
+- 附件统一经 `apiFileUrl()` 拼成 `/file/download?fileName=` 绝对地址（免鉴权）；`image_kind` 区分来源，概览图片区与「资料」页签的「工程图片」分组共用同一份数据。
+
+**上传接口契约**（`POST /api/projectType/uploadImages`，multipart）：
+
+| 字段 | 值 | 说明 |
+| --- | --- | --- |
+| `files` | 重复字段，多个 `File` | 图片文件 |
+| `proTypeId` | 工程量 id | 决定图片归属的工程量 |
+| `category` | `environment` / `drawing` | 决定写入 `environmentImageList`（现场照片）还是 `drawingImageList`（设计图纸） |
+
+契约来源：本地 `rural_areas` 这份分支（xiexiao / 0b3eca3）**只有** `uploadPositionIcon`（定位图标专用，写 `roadIconList`），比线上版本旧；`uploadImages` 的入参与 `category` 枚举来自 8082 上旧版 PC 管理系统前端 bundle 的真实调用，并已用线上实测确认（上传后整树对应列表新增文件名）。删除对应 `POST /api/projectType/deleteImage`，入参 `{ proTypeId, category, fileName }`（本次联调的测试图片已用它清理）。
+
+- 上传面板先选「现场照片 / 设计图纸」再选来源，选择结果直接作为 `category` 传给后端；接口只返回成功、不返回文件名，因此成功后不本机回显，而是 `requestCatalogRefresh()` 让 `CatalogProvider` 重新拉取整棵树，由服务器数据重建列表（端到端验证确认上一次注入的假图会消失，列表完全由服务器重建）。上传提示用模块级一次性文本跨子树重挂载保留（纯字符串，不是图片缓存）。
+- 上传需真实登录态；图片按工程量 id 隔离，最多 9 张、单张 ≤ 10 MB。
+
+**地图 DOM 隔离**：`LocationMap` 把高德 SDK 容器作为 React **不渲染任何子节点**的独占节点，加载提示、定位按钮与兜底层改为兄弟覆盖层（绝对定位）。此前 React 条件渲染的子节点与 SDK 注入的 DOM 混在同一容器，SDK 重排后 React 卸载会抛 `NotFoundError: removeChild`（SPA 连续导航 / 目录刷新时偶发）。首页与工程详情共用该组件，修复后已验证瓦片、定位控件与多视口布局均正常。
+
+## 工程详情统一更新接口（详情 / 位置，2026-12-06 晚）
+
+工程详情页的**详情字段编辑**与**位置更新**统一走 `POST /api/projectType/update`（`application/json`）；按需求，**图片上传仍保持** `POST /api/projectType/uploadImages`，不走本接口。
+
+**入参契约**（本地 `rural_areas` 的 `ProjectTypeUpdateRequest` + 线上 8082 可逆实测 + 8082 上 PC 原系统 `ProjectTypeDialog` 提交）：
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `id` | Long | 是 | 工程量 id |
+| `type` | String | 是 | 工程类型 code，后端 `trim().toUpperCase()` |
+| `name` | String | 是 | ≤128 字符 |
+| `standards` / `quantity` / `description` | String | 否 | 清空传 `''` |
+| `contractPrice` | BigDecimal | 否 | 空值传 `null` |
+| `tenderId` / `projectId` | Long | 是 | 所属标段 / 项目区 |
+| `dimension` | String | 否 | **线上扩展**：经度 |
+| `longitude` | String | 否 | **线上扩展**：纬度 |
+
+- 本地源码 DTO 没有 `dimension` / `longitude`，线上版本扩展了这两个坐标字段（PC 端 `ProjectTypeDialog` 提交时带上，线上实测写入原样生效）。坐标语义 `dimension`=经度、`longitude`=纬度，与整树一致；`catalogApi` 映射整树时交换成前端语义（`row.longitude`=经度 / `row.dimension`=纬度），`engineeringUpdate.ts` 构造 payload 时统一交换回去。
+- **全量覆盖**：后端 `updateById` 会把未提交字段写成 null，因此 `buildUpdatePayload()` 每次都从当前运行时行取全量字段再合并 patch，漏传会清空数据。传 `null` 的字段后端忽略不更新（MyBatis-Plus 默认策略），清空请用 `''`。
+- **图片不属于本接口**：线上实测 `update` 会完全忽略 `environmentImageList` / `drawingImageList`（只传 1 张试探，读回仍是 2 张），因此图片上传保持 `uploadImages`、删除用 `deleteImage`，见上一节。所有联调写入的测试坐标已恢复为空。
+- 统一收敛到 `services/engineeringUpdate.ts`（全站唯一 `apiPost('/api/projectType/update')` 调用点）：`updateEngineeringDetails()` / `updateEngineeringPosition()` 都走 `updateEngineering()`，成功后即时同步运行时行 + `requestCatalogRefresh()` 重拉整树由服务器重建。更新结果提示用模块级一次性文本跨 `key={version}` 重挂载保留（纯字符串，不存业务数据）。
+- `services/position.ts`：位置更新不再写 `biyang.engineering.positions` 本机坐标覆盖；`engineeringPosition()` 以服务器整树数据为准（`readApiPoints()` 仅作首页点位回落），保存成功后同步首页点位缓存 `biyang.engineering.apiPositions.v1`。演示登录 / 回落态禁用编辑与位置上传。
+- 概览新增「编辑详情」面板（名称 / 类型 / 规格 / 数量 / 综合单价 / 描述）与统一更新结果提示条；图片上传入口保持在「工程图片」区不变。
+
+**地图异步定位防御**：`LocationMap.locateCurrent()` 的定位回调是异步的，期间目录刷新可能重挂载并 `destroy()` 地图；回调现在先校验 `mapRef.current === map` 再操作，并包 try/catch，避免高德 SDK 在已销毁的 map 上抛 `Cannot read properties of undefined (reading 'getAllOverlays')`（`cleanup` 的 `destroy()` 同样加防御）。此前 `position.ts` 去掉本机覆盖后详情页 `autoLocate` 更易触发该路径，端到端验证已确认 console 0 错误。

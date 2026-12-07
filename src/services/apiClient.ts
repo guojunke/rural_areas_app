@@ -38,6 +38,12 @@ export function apiUrl(path: string): string {
   return `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`
 }
 
+/** 附件下载地址（免鉴权），绝对化后可直接作为图片 src，避免 assetUrl 二次拼接 */
+export function apiFileUrl(fileName: string): string {
+  const path = apiUrl(`/file/download?fileName=${encodeURIComponent(fileName)}`)
+  return new URL(path, window.location.href).href
+}
+
 /** 登录态 JWT 优先，其次构建时注入 / 手工填入的调试 token */
 export function apiToken(): string {
   const sessionToken = readToken()

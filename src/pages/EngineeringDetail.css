@@ -138,8 +138,138 @@
   font-size: var(--type-xs);
 }
 
+/* 统一更新结果提示：详情 / 位置共用，跨目录刷新重挂载保留 */
+.eng-update-notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-accent-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-warm);
+  color: var(--color-accent-strong);
+  font-size: var(--type-xs);
+}
+.eng-update-notice span { flex: 1; min-width: 0; }
+.eng-update-notice button {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  font-size: var(--type-base);
+  line-height: 1;
+  cursor: pointer;
+}
+.eng-update-notice.is-error {
+  border-color: var(--color-error);
+  background: var(--color-surface);
+  color: var(--color-error);
+}
+
+/* 工程信息头部：编辑详情入口 */
+.eng-overview__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.eng-overview__head h3 { margin: 0; font-family: var(--font-display); font-size: var(--type-lg); }
+.eng-overview__edit {
+  min-height: 34px;
+  margin-left: auto;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-accent-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-accent-strong);
+  font-size: var(--type-xs);
+  cursor: pointer;
+}
+.eng-overview__edit:hover:not(:disabled) { background: var(--color-surface-warm); }
+.eng-overview__edit:disabled { opacity: 0.55; cursor: not-allowed; }
+.eng-overview__edit:focus-visible,
+.eng-edit__submit:focus-visible,
+.eng-edit__cancel:focus-visible { outline: 2px solid var(--color-accent-strong); outline-offset: 2px; }
+
+/* 编辑详情面板（Portal 到 body） */
+.eng-edit__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: rgba(0, 0, 0, 0.42);
+  animation: eng-photos-fade var(--dur-fast) var(--ease-out);
+}
+.eng-edit__sheet {
+  width: min(560px, 100%);
+  max-height: min(88vh, 760px);
+  overflow-y: auto;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.18);
+}
+.eng-edit__head { display: grid; gap: 4px; padding: var(--space-2) var(--space-3) var(--space-3); }
+.eng-edit__head strong { font-family: var(--font-display); font-size: var(--type-base); }
+.eng-edit__head span { color: var(--color-muted); font-size: var(--type-2xs); }
+.eng-edit__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  padding: 0 var(--space-3) var(--space-3);
+}
+.eng-edit__field { display: grid; gap: 6px; min-width: 0; }
+.eng-edit__field--wide { grid-column: 1 / -1; }
+.eng-edit__field > span { color: var(--color-muted); font-size: var(--type-2xs); }
+.eng-edit__field i { color: var(--color-error); font-style: normal; }
+.eng-edit__field input,
+.eng-edit__field select,
+.eng-edit__field textarea {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-warm);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--type-sm);
+}
+.eng-edit__field textarea { min-height: 76px; padding: var(--space-2); resize: vertical; }
+.eng-edit__field input:focus,
+.eng-edit__field select:focus,
+.eng-edit__field textarea:focus { outline: 2px solid var(--color-accent-strong); outline-offset: -1px; }
+.eng-edit__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  padding: 0 var(--space-3) var(--space-2);
+}
+.eng-edit__submit,
+.eng-edit__cancel {
+  min-height: 44px;
+  border: 1px solid var(--color-accent-strong);
+  border-radius: var(--radius-md);
+  font-size: var(--type-sm);
+  cursor: pointer;
+}
+.eng-edit__submit { background: var(--color-accent-strong); color: var(--color-on-accent); }
+.eng-edit__cancel { border-color: var(--color-border); background: var(--color-surface); color: var(--color-text); }
+.eng-edit__submit:disabled,
+.eng-edit__cancel:disabled { opacity: 0.6; cursor: not-allowed; }
+
 @media (max-width: 600px) {
   .eng-overview__stats { padding: var(--space-3); gap: var(--space-2); }
   .eng-position__footer { align-items: stretch; }
   .eng-position__upload { width: 100%; }
+  .eng-edit__grid,
+  .eng-edit__actions { grid-template-columns: minmax(0, 1fr); }
 }

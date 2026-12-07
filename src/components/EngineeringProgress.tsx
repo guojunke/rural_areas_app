@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { progressOf } from '../constant/rural_areas-data'
 import { averageProgress } from '../services/progress'
-import { canEditProgress, saveProgressValues, validateProgressValue } from '../services/projectProgress'
+import {
+  canEditProgress, clearProgressNotice, consumeProgressNotice, saveProgressValues,
+  validateProgressValue, type ProgressUpdateInput,
+} from '../services/projectProgress'
 import EmptyState from './EmptyState'
 import './EngineeringProgress.css'
 
@@ -9,9 +12,12 @@ type EditorState = { id: number; editing: boolean; draft: Record<number, string>
 
 const INITIAL_EDITOR: EditorState = { id: -1, editing: false, draft: {}, error: '' }
 
-/** 工序进度：默认只读；点「编辑进度」后逐项填写累计进度，点「保存」一次完成 */
+/** 工序进度：默认只读；点「编辑进度」后逐项填写累计进度，点「保存」提交后端 /api/progress/update */
 export default function EngineeringProgress({ engineeringId }: { engineeringId: number }) {
   const [editor, setEditor] = useState<EditorState>(INITIAL_EDITOR)
+  const [saving, setSaving] = useState(false)
+  // 保存成功后目录刷新会重挂载子树，结果由服务的模块级一次性消息带过来
+  const [notice, setNotice] = useState(() => consumeProgressNotice()?.text ?? '')
   const items = progressOf(engineeringId)
   // 草稿按工程 id 存放，切换工程时旧编辑状态自动失效
   const active = editor.id === engineeringId ? editor : INITIAL_EDITOR
@@ -32,6 +38,7 @@ export default function EngineeringProgress({ engineeringId }: { engineeringId: 
     items.forEach((item) => {
       initial[item.id] = String(Math.max(0, Math.min(100, item.total_num ?? 0)))
     })
+    setNotice('')
     setEditor({ id: engineeringId, editing: true, draft: initial, error: '' })
   }
 
@@ -43,24 +50,40 @@ export default function EngineeringProgress({ engineeringId }: { engineeringId: 
     setEditor({ id: engineeringId, editing: false, draft: {}, error: '' })
   }
 
-  function save() {
-    const updates = []
+  async function save() {
+    const updates: ProgressUpdateInput[] = []
     for (const item of items) {
       const result = validateProgressValue(draft[item.id] ?? '', '累计进度')
       if (!result.ok) {
         setEditor({ ...active, id: engineeringId, error: result.error })
         return
       }
-      // 昨日增量不属于本次编辑范围，保留原值
-      updates.push({ id: item.id, total: result.value, day: item.day_num ?? 0 })
+      const current = Math.max(0, Math.min(100, item.total_num ?? 0))
+      // 后端 dayNum 是本次增量且不接受负数，累计进度不允许回退
+      if (result.value < current) {
+        setEditor({
+          ...active,
+          id: engineeringId,
+          error: `${item.label}累计进度不能小于当前值 ${current}%`,
+        })
+        return
+      }
+      updates.push({ key: item.item_key, currentTotal: current, targetTotal: result.value })
     }
-    const result = saveProgressValues(updates)
-    setEditor({
-      id: engineeringId,
-      editing: false,
-      draft: {},
-      error: result.saved && !result.persisted ? '进度已更新，但本机保存失败，请检查浏览器设置' : '',
-    })
+
+    clearProgressNotice()
+    setSaving(true)
+    try {
+      await saveProgressValues(engineeringId, updates)
+    } catch (error) {
+      setSaving(false)
+      setEditor({
+        ...active,
+        id: engineeringId,
+        editing: true,
+        error: error instanceof Error ? error.message : '保存失败，请稍后重试',
+      })
+    }
   }
 
   if (items.length === 0) {
@@ -77,17 +100,28 @@ export default function EngineeringProgress({ engineeringId }: { engineeringId: 
         {canEditProgress() && (
           <div className="engineering-progress__buttons">
             {editing && (
-              <button type="button" className="engineering-progress__action is-ghost" onClick={cancelEdit}>
+              <button
+                type="button"
+                className="engineering-progress__action is-ghost"
+                onClick={cancelEdit}
+                disabled={saving}
+              >
                 取消
               </button>
             )}
-            <button type="button" className="engineering-progress__action" onClick={editing ? save : beginEdit}>
-              {editing ? '保存' : '编辑进度'}
+            <button
+              type="button"
+              className="engineering-progress__action"
+              onClick={editing ? save : beginEdit}
+              disabled={saving}
+            >
+              {saving ? '保存中…' : editing ? '保存' : '编辑进度'}
             </button>
           </div>
         )}
       </div>
 
+      {notice && <p className="engineering-progress__notice" role="status">{notice}</p>}
       {active.error && <p className="engineering-progress__error" role="alert">{active.error}</p>}
 
       <ul className="engineering-progress__list">
@@ -108,6 +142,7 @@ export default function EngineeringProgress({ engineeringId }: { engineeringId: 
                       value={draft[item.id] ?? ''}
                       aria-label={`${item.label}累计进度`}
                       onChange={(event) => changeValue(item.id, event.target.value)}
+                      disabled={saving}
                     />
                     <span>%</span>
                   </label>
