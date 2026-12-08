@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import LocationMap from '../components/LocationMap'
 import QuickIcon from '../components/QuickIcon'
@@ -11,7 +11,8 @@ import { visibleHomeEntries } from '../constant/homeMenu'
 import { useAuth } from '../context/auth-context'
 import { useHomeData } from '../hooks/useHomeData'
 import { countNodeApprovals } from '../services/nodeApprovals'
-import { countSupervisorNotices } from '../services/supervisorNotices'
+import { fetchNoticeCounts, type NoticeCounts } from '../services/supervisorNotices'
+import { useCatalogVersion } from '../services/catalogStore'
 import './Home.css'
 
 type InfoEntry = {
@@ -38,20 +39,50 @@ const infoEntries: InfoEntry[] = [
   { key: 'construction-log', label: '施工日志', icon: 'construction-log', to: '/work-logs/construction' },
   { key: 'supervision-log', label: '监理日志', icon: 'supervision-log', to: '/work-logs/supervision' },
   { key: 'approval', label: '关键节点审批', shortLabel: '节点审批', ariaLabel: '监理施工关键节点审批', icon: 'approval', to: '/approvals', badgeKey: 'approvals' },
-  { key: 'notice', label: '监理通知单', shortLabel: '通知单', ariaLabel: '监理通知单', icon: 'notice-order', to: '/notices', badgeKey: 'notices' },
+  { key: 'notice', label: '监理通知单', ariaLabel: '监理通知单', icon: 'notice-order', to: '/notices', badgeKey: 'notices' },
 ]
 
 const BADGE_LABELS = { approvals: '待审批', notices: '待处理' }
 
+const EMPTY_NOTICE_COUNTS: NoticeCounts = {
+  all: 0, pending: 0, replied: 0, approved: 0, rejected: 0, todo: 0,
+}
+
+/**
+ * 首屏加载遮罩：真实登录时先盖住演示数据，等接口数据一次性到位后淡出。
+ * 遮罩常驻 DOM，仅切换 is-hidden，保证过渡生效且布局不跳动。
+ */
+function LoadingVeil({ hidden }: { hidden: boolean }) {
+  return (
+    <div className={`home-loading-veil${hidden ? ' is-hidden' : ''}`} aria-hidden="true">
+      <span className="home-loading-veil__bar" />
+    </div>
+  )
+}
+
 export default function Home() {
   const { user } = useAuth()
+  // 目录数据到位时只重渲染本页，不重挂载子树（地图与入场动画保持连续）
+  const catalogVersion = useCatalogVersion()
+  void catalogVersion
   const homeData = useHomeData()
+  const [noticeCounts, setNoticeCounts] = useState<NoticeCounts>(EMPTY_NOTICE_COUNTS)
   /** 常用服务按角色过滤；规则集中在 constant/homeMenu.ts，后期调整无需改本页 */
   const entries = visibleHomeEntries(infoEntries, user)
   const badgeCounts = {
     approvals: countNodeApprovals().pending,
-    notices: countSupervisorNotices().todo,
+    notices: noticeCounts.todo,
   }
+
+  useEffect(() => {
+    let active = true
+    void fetchNoticeCounts(Boolean(user?.demo)).then((value) => {
+      if (active) setNoticeCounts(value)
+    })
+    return () => {
+      active = false
+    }
+  }, [user?.account, user?.demo, user?.id])
   /** 对应模块接口取不到时才标注演示数据，成功时保持原有文案 */
   const progressNote = homeData.attempted && homeData.progress === null ? ' · 演示数据' : ''
   const mapNote = homeData.attempted && homeData.positions === null ? ' · 演示数据' : ''
@@ -97,6 +128,7 @@ export default function Home() {
           aria-label="现场影音轮播"
         >
           <MediaCarousel items={homeData.media} />
+          <LoadingVeil hidden={!homeData.loading} />
         </section>
 
         <section className="home-section reveal" aria-labelledby="quick-title">
@@ -135,7 +167,10 @@ export default function Home() {
             <h2 id="progress-title" className="section-title">整体进度</h2>
             <span className="home-section__hint">全部工程类型{progressNote}</span>
           </div>
-          <ProgressBars rows={homeData.progress} />
+          <div className="home-section__body">
+            <ProgressBars rows={homeData.progress} />
+            <LoadingVeil hidden={!homeData.loading} />
+          </div>
         </section>
 
         <section id="map" className="home-section reveal" aria-labelledby="map-title">

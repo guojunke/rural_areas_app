@@ -9,6 +9,17 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface-warm);
+  /* SDK 初始化完成前保持透明，避免底图与瓦片逐块冒出来的跳动 */
+  opacity: 0;
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+
+.location-map__canvas.is-ready {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .location-map__canvas { transition: none; }
 }
 
 .location-map__fallback {
@@ -88,6 +99,12 @@
   color: var(--color-muted);
   font-size: var(--type-xs);
   box-shadow: var(--shadow-1);
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+
+.location-map__hint.is-hidden {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* 右下角"锁定当前位置"按钮 */

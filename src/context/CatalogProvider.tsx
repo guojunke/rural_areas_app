@@ -8,6 +8,7 @@
  *   页面本身不需要感知异步加载。
  */
 import { Fragment, useEffect, type ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useAuth } from './auth-context'
 import { loadCatalog, type CatalogLoadResult } from '../services/catalogApi'
 import {
@@ -34,6 +35,7 @@ function loadFor(account: string): Promise<CatalogLoadResult> {
 export default function CatalogProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth()
   const version = useCatalogVersion()
+  const { pathname } = useLocation()
   const canUseApi = Boolean(user && !user.demo && readToken())
   const account = user?.account ?? ''
 
@@ -71,5 +73,8 @@ export default function CatalogProvider({ children }: { children: ReactNode }) {
     }
   }, [canUseApi, account])
 
-  return <Fragment key={version}>{children}</Fragment>
+  // 首页必须用细粒度订阅刷新（Home 自行订阅 version），不能整树重挂载：
+  // 目录数据通常在首屏入场动画播完后才到达，重挂载会让所有区块 opacity 归零重播、
+  // 地图实例销毁重建，视觉上就是一次明显闪屏。内页沿用重挂载，保持既有刷新行为。
+  return pathname === '/' ? <Fragment>{children}</Fragment> : <Fragment key={version}>{children}</Fragment>
 }

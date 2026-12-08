@@ -114,7 +114,13 @@ pnpm dev
 
 - 工程详情「审批流程」`ProgressFlow`——按需求暂不接入数据。
 - 政策文件 / 规范文件（`Documents`、`Knowledge`、`DocumentDetail`）——后端无资料库接口。
-- 施工日志 / 监理日志、监理通知单、节点审批——这些是纯前端交互模块（本地新增、回复、审核、状态流转），后端只提供通知单的**只读列表 + 删除**，字段与交互模型不匹配，强行替换会破坏现有功能；后端通知单数据已写入 `notice` 表并进入全局搜索。
+- 节点审批——纯前端交互模块，后端无对应写接口。施工日志 / 监理日志与监理通知单均已接入独立后端模块（见 `prompts/施工日志与监理日志-前端提示词.md` 与 `docs/supervisor-notice-api.md`）；旧 `notice` 表仍只用于只读列表与全局搜索，与通知单交互模块互不干扰。
+
+**监理通知单（独立数据表 / 独立接口）**：
+
+- 前端：`services/supervisorNotices.ts` + `pages/Notices.tsx`（列表 / 发起）+ `pages/NoticeDetail.tsx`（时间线 / 回复 / 审核）；演示表 `biyang.supervisor.notices.v2` 与旧 mock 隔离。
+- 后端：`rural_areas` 中 `com.ruralareas.supervisornotice` 包 + `db/supervisor_notice_schema.sql` 两张新表，接口 `/api/supervisorNotice/*`；仅监理发起，仅施工单位回复，业主只看已通过，监理（及超管兜底）通过/驳回，驳回后原回复人重新回复。
+- 新表需手工执行建表脚本后接口才可用；线上旧后端尚未部署该模块时前端会回落空态并提示错误。
 - 首页四模块仍由 `homeApi.ts` 独立加载（已验证），与目录数据指向同一后端、口径一致。
 
 **数据来源标记**：`PageHeader` 统一读取 `catalogStore` 状态——演示登录或目录数据回落时显示「本机演示数据」，实时数据但部分辅助接口失败时显示「部分数据未同步：…」，全部成功时不打扰用户。非超管账号看到的数据范围是后端按绑定项目/标段过滤的结果（实测施工单位账号只返回 4 项工程），属正常行为。

@@ -3,6 +3,7 @@ import { DB_DATA, alive } from '../constant/rural_areas-data'
 import { engineeringTypeLabel } from '../constant/business'
 import { hasAMapKey, loadAMap } from '../services/amap'
 import { engineeringPosition, readApiPoints, type GeoPosition } from '../services/position'
+import { useCatalogVersion } from '../services/catalogStore'
 import './LocationMap.css'
 
 export type MapPoint = {
@@ -93,11 +94,21 @@ export default function LocationMap({
   const mapRef = useRef<any>(null)
   const geolocationRef = useRef<any>(null)
   const nearbyStarRef = useRef<any>(null)
+  const infoWindowRef = useRef<any>(null)
+  /** 点位标记按 id 复用：目录刷新只增删差异点，绝不重建地图实例 */
+  const markersRef = useRef<Map<string, any>>(new Map())
   const [visible, setVisible] = useState(false)
   const [mapState, setMapState] = useState<'idle' | 'loading' | 'ready' | 'error'>(hasAMapKey ? 'idle' : 'error')
   const [locating, setLocating] = useState(false)
-  // 静态数据源或未传点位时只计算一次；调用方传入的点位数组请用 useMemo 稳定引用
-  const currentPoints = useMemo(() => points ?? collectPoints(), [points])
+  // 目录数据到位后 version 变化，重新汇总点位；调用方传入的点位数组请用 useMemo 稳定引用
+  const catalogVersion = useCatalogVersion()
+  const currentPoints = useMemo(() => {
+    // version 只用于触发重算，闭包内显式消费避免 exhaustive-deps 误报
+    void catalogVersion
+    return points ?? collectPoints()
+  }, [points, catalogVersion])
+  const pointsRef = useRef(currentPoints)
+  useEffect(() => { pointsRef.current = currentPoints }, [currentPoints])
   const [centerLng, centerLat] = center ?? [113.49, 32.98]
   const mapZoom = zoom ?? 12
 
@@ -118,7 +129,7 @@ export default function LocationMap({
         setLocating(false)
         try {
           if (status !== 'complete' || !result?.position) {
-            if (currentPoints.length > 0) map.setFitView()
+            if (pointsRef.current.length > 0) map.setFitView()
             return
           }
           const position = result.position
@@ -151,7 +162,7 @@ export default function LocationMap({
     } catch {
       if (mapRef.current === map) setLocating(false)
     }
-  }, [currentPoints, showNearbyStar, onLocate])
+  }, [showNearbyStar, onLocate])
 
   // 进入可视区域才初始化地图
   useEffect(() => {
@@ -173,6 +184,8 @@ export default function LocationMap({
   useEffect(() => {
     if (!visible || !hasAMapKey || !containerRef.current || mapRef.current) return
     let cancelled = false
+    const markers = markersRef.current
+    const infoWindowRefLocal = infoWindowRef
     setMapState('loading')
 
     loadAMap()
@@ -184,26 +197,8 @@ export default function LocationMap({
           center: [centerLng, centerLat],
         })
         mapRef.current = map
+        infoWindowRef.current = new AMap.InfoWindow({ isCustom: true, offset: new AMap.Pixel(0, -28) })
         setMapState('ready')
-
-        const infoWindow = new AMap.InfoWindow({ isCustom: true, offset: new AMap.Pixel(0, -28) })
-
-        for (const point of currentPoints) {
-          const marker = new AMap.Marker({
-            position: [point.lng, point.lat],
-            map,
-            icon: new AMap.Icon({ size: new AMap.Size(28, 28), image: STAR_ICON, imageSize: new AMap.Size(28, 28) }),
-            title: point.name,
-          })
-          marker.on('click', () => {
-            infoWindow.setContent(
-              `<div style="padding:10px 14px;background:#fff;border-radius:12px;box-shadow:0 8px 28px rgba(120,61,18,.16);font:14px/1.6 -apple-system,'PingFang SC',sans-serif;min-width:180px">` +
-              `<strong style="color:#2b1a10">${point.name}</strong><br/>` +
-              `<span style="color:#7c6556;font-size:12px">${engineeringTypeLabel(point.type)}</span></div>`,
-            )
-            infoWindow.open(map, [point.lng, point.lat])
-          })
-        }
 
         // 右下角定位控件：高德 Geolocation 插件提供定位能力，按钮自绘以保持主题一致
         const geolocation = new AMap.Geolocation({
@@ -224,16 +219,67 @@ export default function LocationMap({
       cancelled = true
       nearbyStarRef.current?.setMap(null)
       nearbyStarRef.current = null
+      markers.clear()
+      infoWindowRefLocal.current = null
       try { mapRef.current?.destroy?.() } catch { /* SDK 销毁期内部异常不应冒泡 */ }
       mapRef.current = null
       geolocationRef.current = null
     }
-  }, [visible, currentPoints, centerLng, centerLat, mapZoom, autoLocate, locateCurrent])
+  }, [visible, centerLng, centerLat, mapZoom, autoLocate, locateCurrent])
+
+  /** 点位增量同步：目录刷新时只增删变化的标记，地图视野与已加载瓦片保持不变 */
+  useEffect(() => {
+    const map = mapRef.current
+    if (mapState !== 'ready' || !map || !window.AMap) return
+    const AMap = window.AMap
+
+    const nextIds = new Set<string>()
+    for (const point of currentPoints) {
+      const id = String(point.id)
+      nextIds.add(id)
+      const marker = markersRef.current.get(id)
+      if (marker) {
+        marker.__point = point
+        marker.setPosition([point.lng, point.lat])
+        marker.setTitle(point.name)
+        continue
+      }
+      const next = new AMap.Marker({
+        position: [point.lng, point.lat],
+        map,
+        icon: new AMap.Icon({ size: new AMap.Size(28, 28), image: STAR_ICON, imageSize: new AMap.Size(28, 28) }),
+        title: point.name,
+      })
+      next.__point = point
+      next.on('click', () => {
+        const current = next.__point as MapPoint
+        const infoWindow = infoWindowRef.current
+        if (!infoWindow) return
+        infoWindow.setContent(
+          `<div style="padding:10px 14px;background:#fff;border-radius:12px;box-shadow:0 8px 28px rgba(120,61,18,.16);font:14px/1.6 -apple-system,'PingFang SC',sans-serif;min-width:180px">` +
+          `<strong style="color:#2b1a10">${current.name}</strong><br/>` +
+          `<span style="color:#7c6556;font-size:12px">${engineeringTypeLabel(current.type)}</span></div>`,
+        )
+        infoWindow.open(map, [current.lng, current.lat])
+      })
+      markersRef.current.set(id, next)
+    }
+
+    for (const [id, marker] of markersRef.current) {
+      if (nextIds.has(id)) continue
+      marker.setMap(null)
+      markersRef.current.delete(id)
+    }
+  }, [currentPoints, mapState])
 
   return (
     <div className={`location-map${compact ? ' location-map--compact' : ''}`}>
       {/* 高德 SDK 独占容器：React 不渲染任何子节点，避免第三方重排 DOM 后卸载时 removeChild 冲突 */}
-      <div className="location-map__canvas" ref={containerRef} aria-label={ariaLabel} />
+      <div
+        className={`location-map__canvas${mapState === 'ready' ? ' is-ready' : ''}`}
+        ref={containerRef}
+        aria-label={ariaLabel}
+      />
 
       {/* 状态层与控件作为兄弟覆盖层，不参与地图容器的 DOM 管理 */}
       {!hasAMapKey ? (
@@ -251,8 +297,15 @@ export default function LocationMap({
         </div>
       ) : null}
 
-      {hasAMapKey && (mapState === 'loading' || (visible && mapState === 'idle')) && (
-        <p className="location-map__hint" role="status">正在加载地图…</p>
+      {/* 提示常驻 DOM，地图就绪后淡出，与 canvas 淡入同步，避免一闪而过 */}
+      {hasAMapKey && (
+        <p
+          className={`location-map__hint${mapState === 'ready' || mapState === 'error' ? ' is-hidden' : ''}`}
+          role="status"
+          aria-hidden={mapState === 'ready' || mapState === 'error'}
+        >
+          正在加载地图…
+        </p>
       )}
 
       {hasAMapKey && showLocateControl && mapState === 'ready' && (

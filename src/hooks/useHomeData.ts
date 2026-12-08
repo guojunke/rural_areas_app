@@ -29,6 +29,8 @@ export type HomeData = {
   attempted: boolean
   /** 数据所属账号，用于切换账号时立即失效，避免串用旧账号数据 */
   account: string
+  /** 真实登录但首屏接口未返回：页面用加载遮罩遮住演示数据，避免两次内容跳变 */
+  loading: boolean
 }
 
 const INITIAL: HomeData = {
@@ -38,13 +40,14 @@ const INITIAL: HomeData = {
   live: false,
   attempted: false,
   account: '',
+  loading: false,
 }
 
 export function useHomeData(): HomeData {
   const { user } = useAuth()
   const canUseApi = Boolean(user && !user.demo && readToken())
   const account = user?.account ?? ''
-  const [data, setData] = useState<HomeData>(INITIAL)
+  const [data, setData] = useState<HomeData>(() => ({ ...INITIAL, loading: canUseApi }))
 
   useEffect(() => {
     if (!canUseApi) return
@@ -66,6 +69,7 @@ export function useHomeData(): HomeData {
         live: media !== null || progress !== null || positions !== null,
         attempted: true,
         account,
+        loading: false,
       })
     })
 
@@ -73,5 +77,5 @@ export function useHomeData(): HomeData {
   }, [canUseApi, account])
 
   // 演示登录、未登录或切换账号的瞬间直接回落到演示数据，不发请求也不沿用旧账号数据
-  return canUseApi && data.account === account ? data : INITIAL
+  return canUseApi && data.account === account ? data : { ...INITIAL, loading: canUseApi }
 }

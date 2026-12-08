@@ -146,6 +146,60 @@
   padding-block: var(--space-4) var(--space-6);
 }
 
+/* 首屏加载遮罩：常驻 DOM，仅切换透明度，避免演示数据→服务器数据的二次跳变 */
+.home-carousel,
+.home-section__body {
+  position: relative;
+}
+
+.home-loading-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  opacity: 1;
+  visibility: visible;
+  /* 数据替换与遮罩淡出之间留 100ms 缓冲，内容切换全程在遮罩下完成 */
+  transition:
+    opacity 320ms var(--ease-out) 100ms,
+    visibility 320ms 100ms;
+}
+
+.home-loading-veil.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.home-loading-veil__bar {
+  display: block;
+  width: 44%;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    90deg,
+    var(--color-surface-warm) 0%,
+    var(--color-accent) 50%,
+    var(--color-surface-warm) 100%
+  );
+  background-size: 200% 100%;
+  animation: home-veil-sweep 1.2s linear infinite;
+}
+
+@keyframes home-veil-sweep {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-loading-veil__bar { animation: none; }
+}
+
 /* 桌面端：轮播与常用服务并排，进度与地图并排，充分利用宽屏 */
 @media (min-width: 900px) {
   .home-main {
@@ -398,6 +452,12 @@
   font-size: 11px;
   font-weight: 700;
   line-height: 1;
+  animation: badge-in var(--dur-fast) var(--ease-out) both;
+}
+
+@keyframes badge-in {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: none; }
 }
 
 /* hover 只在真有悬停能力的设备生效；触屏由 .is-touch 兜底，点击后不粘选中色 */
