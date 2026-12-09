@@ -37,10 +37,10 @@ export function imageFileName(url: string): string {
   return `image-${Date.now()}.jpg`
 }
 
-/** 触发下载，返回是否找到可用的下载通道 */
-export async function downloadImage(url: string): Promise<boolean> {
-  const fileName = imageFileName(url)
-  const payload: ImageDownloadPayload = { url, fileName }
+/** 触发下载，返回是否找到可用的下载通道；fileName 可指定真实附件名 */
+export async function downloadImage(url: string, fileName?: string): Promise<boolean> {
+  const resolvedName = fileName || imageFileName(url)
+  const payload: ImageDownloadPayload = { url, fileName: resolvedName }
 
   if (typeof window.BiyangBridge?.downloadImage === 'function') {
     window.BiyangBridge.downloadImage(payload)
@@ -53,7 +53,7 @@ export async function downloadImage(url: string): Promise<boolean> {
   }
 
   if (typeof window.Android?.downloadImage === 'function') {
-    window.Android.downloadImage(url, fileName)
+    window.Android.downloadImage(url, resolvedName)
     return true
   }
 
@@ -64,7 +64,7 @@ export async function downloadImage(url: string): Promise<boolean> {
     const objectUrl = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = objectUrl
-    link.download = fileName
+    link.download = resolvedName
     link.rel = 'noopener'
     document.body.appendChild(link)
     link.click()

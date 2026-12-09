@@ -1,17 +1,21 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
 import QuickIcon from '../components/QuickIcon'
 import { highlightParts, searchAll } from '../services/search'
+import { useKnowledgeVersion } from '../services/knowledgeApi'
 import './Search.css'
 
 export default function Search() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const query = params.get('q') ?? ''
+  const knowledgeVersion = useKnowledgeVersion()
   const [draft, setDraft] = useState(query)
-  const results = useMemo(() => searchAll(query), [query])
+  // knowledgeVersion 变化时组件重渲染，searchAll 直接读最新的服务器知识库快照
+  void knowledgeVersion
+  const results = searchAll(query)
   const total = results.reduce((sum, group) => sum + group.items.length, 0)
 
   return (

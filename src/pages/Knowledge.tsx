@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
 import QuickIcon from '../components/QuickIcon'
-import { policyDocuments, standardDocuments } from '../constant/mockDocuments'
+import { getKnowledgeDocs, useKnowledgeMeta, useKnowledgeVersion } from '../services/knowledgeApi'
 import './Knowledge.css'
 
 const sections = [
@@ -11,7 +11,6 @@ const sections = [
     icon: 'policy',
     to: '/policies',
     description: '国家、省、县各级政策与实施意见',
-    count: policyDocuments.length,
   },
   {
     key: 'standard',
@@ -19,18 +18,26 @@ const sections = [
     icon: 'standard',
     to: '/standards',
     description: '农田建设、施工与验收技术规范',
-    count: standardDocuments.length,
   },
-]
+] as const
 
+/** 知识库入口：政策文件与规范文件两个分类入口，数据同源于 knowledgeApi */
 export default function Knowledge() {
+  const version = useKnowledgeVersion()
+  const meta = useKnowledgeMeta()
+  const live = meta.mode === 'live'
+  const counts = {
+    policy: getKnowledgeDocs('policy', version).length,
+    standard: getKnowledgeDocs('standard', version).length,
+  }
+
   return (
     <main className="shell knowledge-page">
       <PageHeader
         title="知识库"
         eyebrow="资料查阅"
-        crumbs={[{ label: '知识库', to: '/knowledge' }]}
-        description="政策与规范文件统一入口，按分类查阅。"
+        crumbs={[{ label: '知识库' }]}
+        description="政策与规范文件统一入口，按分类查阅，支持 PDF 在线预览与下载。"
       />
 
       <div className="knowledge-grid">
@@ -41,12 +48,14 @@ export default function Knowledge() {
               <span className="knowledge-card__title">{section.label}</span>
               <span className="knowledge-card__desc">{section.description}</span>
             </span>
-            <span className="knowledge-card__meta">{section.count} 份文件 →</span>
+            <span className="knowledge-card__meta">{counts[section.key]} 份文件 →</span>
           </Link>
         ))}
       </div>
 
-      <p className="knowledge-note">示例数据 · 接口接入后自动替换为真实文件</p>
+      <p className="knowledge-note">
+        {live ? '文件来自服务器，支持 PDF 在线预览与下载' : '本机演示数据 · 真实登录后自动替换为服务器文件'}
+      </p>
     </main>
   )
 }

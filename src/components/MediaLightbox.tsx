@@ -200,7 +200,7 @@ export default function MediaLightbox({ item, onClose }: MediaLightboxProps) {
             onPointerUp={(event) => event.stopPropagation()}
             onClick={(event) => {
               event.stopPropagation()
-              void downloadImage(item.url)
+              void downloadImage(item.url, item.fileName)
             }}
             aria-label="下载图片"
           >

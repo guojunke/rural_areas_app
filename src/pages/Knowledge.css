@@ -1,4 +1,4 @@
-/* 知识库：政策与规范两类资料入口 */
+/* 知识库入口：政策与规范两类资料卡片 */
 .knowledge-page {
   padding-block: var(--space-4) var(--space-6);
 }
@@ -24,13 +24,15 @@
   text-decoration: none;
   transition:
     border-color var(--dur-fast) var(--ease-out),
-    box-shadow var(--dur-fast) var(--ease-out);
+    box-shadow var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
 }
 
 @media (hover: hover) {
   html:not(.is-touch) .knowledge-card:hover {
     border-color: var(--color-accent);
     box-shadow: var(--shadow-2);
+    transform: translateY(-2px);
   }
 }
 

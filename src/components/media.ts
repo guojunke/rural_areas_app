@@ -12,6 +12,8 @@ export type MediaItem = {
   alt: string
   businessType: string
   businessId: number | null
+  /** 下载时使用的真实文件名；不传则从地址推断（知识库 /file/download 地址需显式传入） */
+  fileName?: string
 }
 
 /** 按上传时间倒序取前 N 条可播放/可预览的媒体附件 */

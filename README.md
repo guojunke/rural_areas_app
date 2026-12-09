@@ -113,8 +113,20 @@ pnpm dev
 **仍保持本机演示数据（无对应后端接口，或按需求保留）**：
 
 - 工程详情「审批流程」`ProgressFlow`——按需求暂不接入数据。
-- 政策文件 / 规范文件（`Documents`、`Knowledge`、`DocumentDetail`）——后端无资料库接口。
 - 节点审批——纯前端交互模块，后端无对应写接口。施工日志 / 监理日志与监理通知单均已接入独立后端模块（见 `prompts/施工日志与监理日志-前端提示词.md` 与 `docs/supervisor-notice-api.md`）；旧 `notice` 表仍只用于只读列表与全局搜索，与通知单交互模块互不干扰。
+
+**知识库（政策 / 规范已接线上接口）**：
+
+- 页面：首页知识库入口 `/knowledge` 保留「政策文件 / 规范文件」两个分类入口；`/policies`、`/standards` 是各自的分类列表页，结构与其他内页一致：`PageHeader` 大标题 + 统一面包屑（首页 / 知识库 / 当前分类）+ 搜索框 + 文件列表。点击文件行直达独立详情页 `/documents/:id`（面包屑为首页 / 知识库 / 当前分类 / 文件名），不再有预览抽屉这一层，详情页也没有「查看详情」按钮；返回对应分类列表。
+- 详情页「查看优先」布局：`PageHeader` 之后直接是附件切换（多附件时）与预览区，PDF / 图片预览区高度 `min(78vh, 900px)`（移动端 `74dvh`），PDF 内容在阅读器内滚动翻页；不支持在线查看 / 无附件时预览区改为内容自适应高度，避免整屏留白；下载 / 删除 / 返回按钮紧跟预览下方，字段信息（`FieldGrid`）退到页面末尾。实测桌面预览区从 472px 上移到 217px、首屏可见 428→683px，移动端 551→217px、293→626px，缓解「页面滚动 + 阅读器内部滚动」双层嵌套，下载按钮也不再需要滚到页底。
+- 列表：`components/FileLibrary.tsx` 每屏 10 条、下拉触底加载；主名称显示后端 `fileNameList[0]`（真实附件文件名，超出省略号），后端 `fileName` 作为业务标题放在副信息；搜索与全局搜索都能命中真实文件名。列表与详情的下载按钮都有「下载中 / 正在下载」状态与 toast，完成后给出结果。
+- 查看：`components/DocumentViewer.tsx` 是详情页阅读器（预览抽屉已移除）。**PDF 保持 `pdfjs-dist` 逐页 canvas 渲染**：滚动翻页、上一页/下一页、页码跳转、缩放/适应宽度、新窗口打开与下载；新增一键「⤢ 全屏」沉浸模式（只切换外层 CSS `position: fixed`，同一实例不重新加载 PDF，Esc / 工具条退出，全屏时锁定页面滚动），阅读区从 612px 提升到整屏 900px。**图片复用 `components/MediaLightbox.tsx`**：内嵌等比预览，点击图片或「⤢ 放大查看」打开微信式全屏看图（双指缩放 1–5×、放大后拖拽、单击/Esc 关闭、右下角下载）；图片分支不再使用 ±25% 缩放。`MediaItem.fileName` + `downloadImage(url, fileName?)` 让灯箱下载使用真实附件名（`/file/download?fileName=` 地址无法从 pathname 推断文件名）。其他格式明确提示「不支持在线查看」并提供下载。移动端工具条收敛「适应 / 新窗口」，优先保留翻页、全屏、缩放、下载。
+- 上传：`src/pages/Documents.tsx` 标题右侧「上传文件」按钮 → `components/KnowledgeUpload.tsx` 弹窗，分类随当前页面固定，可一次选多个文件；后端不限制类型，前端允许常见文档 / 表格 / 演示 / 图片 / 文本 / 压缩包（单个 ≤ 200 MB），不支持的格式与空文件、超限文件会被拦截。成功后 `requestKnowledgeRefresh()` 由服务器重建列表，不在本机回显。上传按钮对所有角色可见（写权限由后端判定）；演示账号点击提交会提示改用真实账号，避免无票据触发 401 跳转。
+- 文件名：字段值、页面大标题与下载按钮均为「正常显示 + 超出单行省略号」，完整名称可通过 `title` 悬停查看；下载按钮只写「下载文件」，文件名放在 `title`/`aria-label`，避免长文件名撑破布局。不支持在线查看的提示区例外：长附件名按字符换行并居中完整展示（仍保留 `title`），说明按语义分句折行，不会被卡片裁切。
+- 删除权限：后端 `policy_document` 表与列表接口都没有上传人字段（只有 `id/fileName/type/gmtCreate/gmtModified/isDeleted`），删除接口也不校验身份。前端按"仅超级管理员（roleId=1，真实登录）可删"收紧：列表行与详情页的删除按钮对其他角色彻底隐藏；上传仍对所有真实账号开放。若要做到严格「只有上传人可删」，需后端加 `create_by` 并记录/返回/校验，重新发版。
+- 接口：`GET /api/policyDocument/listPolicyDocumentData?type=政策|标段规范&pageNum=&pageSize=`（行 `{id,gmtCreate,fileName,type,fileNameList}`）、`POST /api/policyDocument/add`（multipart `files` 重复 + `fileName` + `type`）、`POST /api/policyDocument/delete` `{id}`；附件走 `/file/download?fileName=`。
+- 数据入口：`services/knowledgeApi.ts` 唯一负责拉取与回落；`getAllKnowledgeDocs(version)` 合并两类按日期倒序（入口计数、全局搜索用），分类页用 `getKnowledgeDocs(kind, version)`。调用方必须传入 `useKnowledgeVersion()` 的版本号（React Compiler 会按入参缓存模块函数）。上传 / 删除只发写请求，成功后重拉服务器列表；演示登录使用 mock。
+- 列表触底加载用滚动事件判断哨兵位置，不用 `IntersectionObserver` 的初始回调：列表高度接近视口时哨兵首屏就在 rootMargin 内，初始回调会被「必须真实滚动」的守卫挡掉，之后状态不变就不再回调。
 
 **监理通知单（独立数据表 / 独立接口）**：
 

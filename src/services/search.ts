@@ -3,7 +3,7 @@ import {
   DB_DATA, alive,
 } from '../constant/rural_areas-data'
 import { ENGINEERING_TYPE_LABELS, engineeringTypeLabel } from '../constant/business'
-import { policyDocuments, standardDocuments } from '../constant/mockDocuments'
+import { getKnowledgeDocs, getKnowledgeVersion } from './knowledgeApi'
 
 export type SearchGroupKey = 'engineering' | 'tender' | 'project' | 'document' | 'notice'
 
@@ -100,13 +100,19 @@ export function searchAll(rawQuery: string): SearchResult[] {
     }
   }
 
-  // 政策 / 规范 mock 文件
-  for (const doc of [...policyDocuments, ...standardDocuments]) {
-    if (match(doc.title, keyword) || match(doc.category, keyword)) {
+  // 政策 / 规范文件：演示与服务器数据统一入口
+  const knowledgeVersion = getKnowledgeVersion()
+  for (const doc of [
+    ...getKnowledgeDocs('policy', knowledgeVersion),
+    ...getKnowledgeDocs('standard', knowledgeVersion),
+  ]) {
+    const category = doc.category ?? (doc.level ? `${doc.level} 级规范` : '文件')
+    const displayName = doc.realName || doc.title
+    if (match(displayName, keyword) || match(doc.title, keyword) || match(category, keyword)) {
       buckets.document.push({
         key: doc.id,
-        title: doc.title,
-        subtitle: `${doc.category ?? (doc.level ? `${doc.level} 级规范` : '文件')} · PDF`,
+        title: displayName,
+        subtitle: `${category} · ${doc.fileType}${doc.source === 'demo' ? ' · 演示' : ''}`,
         to: `/documents/${doc.id}`,
         group: 'document',
       })

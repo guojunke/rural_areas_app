@@ -18,6 +18,8 @@ type PageHeaderProps = {
   action?: ReactNode
   /** 隐藏说明与数据来源标注，只保留眉题和标题 */
   hideMeta?: boolean
+  /** 标题附加样式：详情页长文件名单行省略 */
+  titleClassName?: string
 }
 
 /** 实测：最长面包屑自然宽 366px，600px 视口仍单行，480px 以下会折行 */
@@ -36,6 +38,7 @@ export default function PageHeader({
   hideHeading = false,
   action,
   hideMeta = false,
+  titleClassName = '',
 }: PageHeaderProps) {
   const [narrow, setNarrow] = useState(
     () => typeof window !== 'undefined' && window.innerWidth <= COMPACT_MAX_WIDTH,
@@ -112,7 +115,7 @@ export default function PageHeader({
         <header className="page-header">
           {eyebrow && <p className="eyebrow page-header__eyebrow">{eyebrow}</p>}
           <div className="page-header__heading">
-            <h1 className="page-header__title">{title}</h1>
+            <h1 className={`page-header__title${titleClassName ? ` ${titleClassName}` : ''}`}>{title}</h1>
             {action && <div className="page-header__action">{action}</div>}
           </div>
           {!hideMeta && description && <p className="page-header__description">{description}</p>}

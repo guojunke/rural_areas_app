@@ -1,79 +1,163 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
 import QuickIcon from './QuickIcon'
-import EmptyState from './EmptyState'
-import { LEVEL_LABELS, type MockDocument } from '../constant/mockDocuments'
+import {
+  deleteKnowledgeDocument, downloadKnowledgeAttachment, requestKnowledgeRefresh,
+  type KnowledgeDocument, type KnowledgeKind,
+} from '../services/knowledgeApi'
 import './FileLibrary.css'
 
 type FileLibraryProps = {
-  docs: MockDocument[]
-  kind: 'policy' | 'standard'
+  docs: KnowledgeDocument[]
+  kind: KnowledgeKind
+  loading: boolean
+  /** 真实登录账号：上传与空态提示对所有账号开放 */
+  canManage: boolean
+  /** 仅超级管理员可删除（后端无上传人字段，前端按角色收紧） */
+  canDelete: boolean
 }
 
-type SortMode = 'newest' | 'oldest' | 'title'
-type ViewMode = 'list' | 'grid'
+type Notice = { text: string; tone: 'success' | 'info' | 'error' }
 
-const PAGE_SIZE = 20
+const PAGE_SIZE = 10
 
-/** 文件库：搜索 / 筛选 / 排序 / 视图切换 / 分页 + 右侧预览抽屉，可承载数百条文件 */
-export default function FileLibrary({ docs, kind }: FileLibraryProps) {
+function IconDownload() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 3.5v11m0 0 4-4m-4 4-4-4M4 16.5v3h16v-3" />
+    </svg>
+  )
+}
+
+function IconTrash() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l0.9 12.5h9.2L17.5 7M10 10.5v6M14 10.5v6" />
+    </svg>
+  )
+}
+
+function IconClose() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+      <path d="M6 6l12 12M18 6 6 18" />
+    </svg>
+  )
+}
+
+/** 搜索命中片段高亮，中文长标题也能快速定位关键词 */
+function highlight(text: string, keyword: string): ReactNode {
+  if (!keyword) return text
+  const lower = text.toLowerCase()
+  const needle = keyword.toLowerCase()
+  const parts: ReactNode[] = []
+  let cursor = 0
+  let index = lower.indexOf(needle, cursor)
+  while (index >= 0) {
+    if (index > cursor) parts.push(text.slice(cursor, index))
+    parts.push(<mark key={`${index}-${parts.length}`}>{text.slice(index, index + needle.length)}</mark>)
+    cursor = index + needle.length
+    index = lower.indexOf(needle, cursor)
+  }
+  if (cursor < text.length) parts.push(text.slice(cursor))
+  return parts
+}
+
+/** 分类文件列表：搜索框 + 每屏 10 条触底加载，点击直达独立详情页 */
+export default function FileLibrary({ docs, kind, loading, canManage, canDelete }: FileLibraryProps) {
+  const navigate = useNavigate()
   const [query, setQuery] = useState('')
-  const [category, setCategory] = useState('all')
-  const [sort, setSort] = useState<SortMode>('newest')
-  const [view, setView] = useState<ViewMode>('list')
-  const [page, setPage] = useState(1)
-  const [preview, setPreview] = useState<MockDocument | null>(null)
-  const previewCloseRef = useRef<HTMLButtonElement>(null)
-  const isPolicy = kind === 'policy'
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
+  const [downloadingId, setDownloadingId] = useState<string | null>(null)
+  const [notice, setNotice] = useState<Notice | null>(null)
+  const sentinelRef = useRef<HTMLDivElement>(null)
+  const lastLoadScrollRef = useRef(0)
 
-  const categories = useMemo(() => {
-    const values = docs.map((doc) => (isPolicy ? doc.category : (doc.level ? LEVEL_LABELS[doc.level] : undefined)))
-    return ['all', ...Array.from(new Set(values.filter(Boolean) as string[]))]
-  }, [docs, isPolicy])
-
+  const keyword = query.trim().toLowerCase()
   const filtered = useMemo(() => {
-    const keyword = query.trim().toLowerCase()
-    const result = docs.filter((doc) => {
-      const matchesKeyword = !keyword || doc.title.toLowerCase().includes(keyword) || (doc.category ?? '').toLowerCase().includes(keyword)
-      const docCategory = isPolicy ? doc.category : (doc.level ? LEVEL_LABELS[doc.level] : undefined)
-      const matchesCategory = category === 'all' || docCategory === category
-      return matchesKeyword && matchesCategory
-    })
-    return result.sort((a, b) => {
-      if (sort === 'title') return a.title.localeCompare(b.title, 'zh-CN')
-      if (sort === 'oldest') return a.publishDate.localeCompare(b.publishDate)
-      return b.publishDate.localeCompare(a.publishDate)
-    })
-  }, [docs, query, category, sort, isPolicy])
+    return docs
+      .filter((doc) => {
+        if (!keyword) return true
+        return `${doc.title} ${doc.realName ?? ''} ${doc.fileType} ${doc.category ?? ''}`.toLowerCase().includes(keyword)
+      })
+      .sort((a, b) => b.publishDate.localeCompare(a.publishDate))
+  }, [docs, keyword])
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
-  const currentPage = Math.min(page, totalPages)
-  const pageDocs = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+  const visibleDocs = loading ? [] : filtered.slice(0, visibleCount)
+  const hasMore = visibleCount < filtered.length
 
-  function resetPage() { setPage(1) }
+  /** 搜索变化时回到列表顶部，重置加载长度与滚动守卫 */
+  function resetVisible(): void {
+    if (window.scrollY > 0) window.scrollTo(0, 0)
+    lastLoadScrollRef.current = 0
+    setVisibleCount(PAGE_SIZE)
+  }
+
+  // 触底加载下一批：用滚动事件实时判断哨兵位置，避免首屏哨兵已在 rootMargin 内时漏加载
+  useEffect(() => {
+    if (loading || !hasMore) return
+    function tryLoadMore(): void {
+      const sentinel = sentinelRef.current
+      if (!sentinel || sentinel.getBoundingClientRect().top > window.innerHeight + 120) return
+      if (window.scrollY <= lastLoadScrollRef.current + 20) return
+      lastLoadScrollRef.current = window.scrollY
+      setVisibleCount((count) => Math.min(count + PAGE_SIZE, filtered.length))
+    }
+    window.addEventListener('scroll', tryLoadMore, { passive: true })
+    return () => window.removeEventListener('scroll', tryLoadMore)
+  }, [loading, hasMore, visibleCount, filtered.length])
 
   useEffect(() => {
-    if (!preview) return
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    previewCloseRef.current?.focus({ preventScroll: true })
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') setPreview(null)
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.body.style.overflow = previousOverflow
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [preview])
+    if (!notice) return
+    const timer = window.setTimeout(() => setNotice(null), 3200)
+    return () => window.clearTimeout(timer)
+  }, [notice])
 
-  const docIcon = isPolicy ? 'policy' : 'standard'
-  const hasFilters = Boolean(query) || category !== 'all'
+  async function handleDownload(doc: KnowledgeDocument, index: number): Promise<void> {
+    if (downloadingId) return
+    const attachment = doc.attachments[index] ?? doc.attachments[0]
+    if (!attachment) {
+      setNotice({
+        text: doc.source === 'demo' ? '演示数据没有可下载的附件' : '该文件暂无附件',
+        tone: 'error',
+      })
+      return
+    }
+    setDownloadingId(doc.id)
+    setNotice({ text: `正在下载：${attachment.fileName}`, tone: 'info' })
+    try {
+      const outcome = await downloadKnowledgeAttachment(attachment)
+      setNotice(
+        outcome === 'saved'
+          ? { text: `已开始下载：${attachment.fileName}`, tone: 'success' }
+          : outcome === 'opened'
+            ? { text: `已在新窗口打开：${attachment.fileName}`, tone: 'info' }
+            : { text: `下载失败：${attachment.fileName}`, tone: 'error' },
+      )
+    } catch {
+      setNotice({ text: '下载失败，请稍后重试', tone: 'error' })
+    } finally {
+      setDownloadingId(null)
+    }
+  }
+
+  async function remove(doc: KnowledgeDocument): Promise<void> {
+    if (!window.confirm(`确认删除「${doc.title}」及其全部附件？该操作不可撤销。`)) return
+    try {
+      await deleteKnowledgeDocument(doc)
+      setNotice({ text: '已删除，正在刷新文件列表…', tone: 'success' })
+      requestKnowledgeRefresh()
+    } catch (error) {
+      setNotice({ text: error instanceof Error ? error.message : '删除失败，请稍后重试', tone: 'error' })
+    }
+  }
+
+  const categoryLabel = kind === 'policy' ? '政策文件' : '规范文件'
 
   return (
     <>
       <div className="file-lib">
-        <div className="file-lib__toolbar panel">
+        <div className="file-lib__toolbar">
           <div className="file-lib__search">
             <QuickIcon name="query" />
             <label className="sr-only" htmlFor="file-lib-query">搜索文件名称</label>
@@ -81,124 +165,107 @@ export default function FileLibrary({ docs, kind }: FileLibraryProps) {
               id="file-lib-query"
               type="search"
               value={query}
-              onChange={(event) => { setQuery(event.target.value); resetPage() }}
-              placeholder="搜索文件名称或分类"
+              onChange={(event) => { setQuery(event.target.value); resetVisible() }}
+              placeholder={`搜索${categoryLabel}名称`}
+              autoComplete="off"
             />
-            {query && <button type="button" onClick={() => { setQuery(''); resetPage() }} aria-label="清除搜索">×</button>}
-          </div>
-
-          <div className="file-lib__filters" role="group" aria-label="分类筛选">
-            {categories.map((item) => (
-              <button
-                type="button"
-                key={item}
-                className={category === item ? 'is-active' : ''}
-                aria-pressed={category === item}
-                onClick={() => { setCategory(item); resetPage() }}
-              >
-                {item === 'all' ? '全部' : item}
+            {query && (
+              <button type="button" className="file-lib__clear" onClick={() => { setQuery(''); resetVisible() }} aria-label="清除搜索">
+                <IconClose />
               </button>
+            )}
+          </div>
+        </div>
+
+        {loading ? (
+          <ul className="file-lib__items is-loading" aria-label="正在加载文件">
+            {Array.from({ length: 6 }, (_, index) => (
+              <li key={index} className="file-lib__skeleton">
+                <span className="file-lib__skeleton-thumb" />
+                <span className="file-lib__skeleton-lines"><span /><span /></span>
+              </li>
             ))}
-          </div>
-
-          <div className="file-lib__options">
-            <label className="file-lib__select">
-              <span className="sr-only">排序方式</span>
-              <select value={sort} onChange={(event) => { setSort(event.target.value as SortMode); resetPage() }}>
-                <option value="newest">最新发布</option>
-                <option value="oldest">最早发布</option>
-                <option value="title">按名称</option>
-              </select>
-            </label>
-            <div className="file-lib__view" role="group" aria-label="视图切换">
-              <button type="button" className={view === 'list' ? 'is-active' : ''} onClick={() => setView('list')} aria-label="列表视图" aria-pressed={view === 'list'}>☰</button>
-              <button type="button" className={view === 'grid' ? 'is-active' : ''} onClick={() => setView('grid')} aria-label="网格视图" aria-pressed={view === 'grid'}>▦</button>
-            </div>
-          </div>
-        </div>
-
-        <div className="file-lib__status">
-          <span>
-            共 <strong className="tabular">{filtered.length}</strong> 份文件
-            {hasFilters && <button type="button" className="file-lib__clear" onClick={() => { setQuery(''); setCategory('all'); resetPage() }}>清除筛选</button>}
-          </span>
-          {totalPages > 1 && <span className="tabular">第 {currentPage} / {totalPages} 页</span>}
-        </div>
-
-        {pageDocs.length === 0 ? (
-          <EmptyState title="没有匹配的文件" description="试试其他关键词或清除筛选条件" icon={docIcon} />
-        ) : (
-          <ul className={`file-lib__items is-${view}`}>
-            {pageDocs.map((doc) => {
-              const docCategory = isPolicy ? doc.category : (doc.level ? `${LEVEL_LABELS[doc.level]}` : undefined)
-              return (
-                <li key={doc.id}>
-                  <button type="button" className="file-lib__item" onClick={() => setPreview(doc)} aria-label={`预览：${doc.title}`}>
-                    <span className="file-lib__file-icon"><QuickIcon name={docIcon} /></span>
-                    <span className="file-lib__file-body">
-                      <span className="file-lib__file-title">{doc.title}</span>
-                      <span className="file-lib__file-meta">
-                        {docCategory && <span className="file-lib__tag">{docCategory}</span>}
-                        <span className="tabular">发布于 {doc.publishDate}</span>
-                      </span>
-                    </span>
-                    <span className="file-lib__badge">PDF</span>
-                    <span className="file-lib__open" aria-hidden="true">↗</span>
-                  </button>
-                </li>
-              )
-            })}
           </ul>
-        )}
-
-        {totalPages > 1 && (
-          <nav className="file-lib__pagination" aria-label="文件分页">
-            <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={currentPage === 1} aria-label="上一页">←</button>
-            {Array.from({ length: totalPages }, (_, index) => index + 1).map((pageNumber) => (
-              <button
-                type="button"
-                key={pageNumber}
-                className={pageNumber === currentPage ? 'is-active' : ''}
-                aria-current={pageNumber === currentPage ? 'page' : undefined}
-                onClick={() => setPage(pageNumber)}
-              >
-                {pageNumber}
-              </button>
-            ))}
-            <button type="button" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={currentPage === totalPages} aria-label="下一页">→</button>
-          </nav>
+        ) : filtered.length === 0 ? (
+          <div className="file-lib__empty">
+            <span className="file-lib__empty-icon"><QuickIcon name={kind} /></span>
+            <strong>{query ? '没有匹配的文件' : '这里还没有文件'}</strong>
+            <span>{query ? '换个关键词试试' : canManage ? '点击右上角「上传文件」添加' : '新文件同步后会显示在这里'}</span>
+          </div>
+        ) : (
+          <>
+            <ul className="file-lib__items">
+              {visibleDocs.map((doc) => {
+                const downloading = downloadingId === doc.id
+                // 列表主名称展示真实附件名，业务标题（后端 fileName）作为副信息保留
+                const displayName = doc.realName || doc.title
+                return (
+                  <li key={doc.id} className="file-lib__row">
+                    <button
+                      type="button"
+                      className="file-lib__open"
+                      onClick={() => navigate(`/documents/${doc.id}`)}
+                      aria-label={`查看详情：${displayName}`}
+                      title={`查看详情：${displayName}`}
+                    >
+                      <span className={`file-lib__thumb file-lib__thumb--${kind}`} aria-hidden="true">
+                        <span>{doc.fileType}</span>
+                      </span>
+                      <span className="file-lib__main">
+                        <span className="file-lib__name" title={displayName}>{highlight(displayName, query.trim())}</span>
+                        <span className="file-lib__sub">
+                          {doc.realName && doc.realName !== doc.title && (
+                            <span className="file-lib__origin" title={doc.title}>{doc.title}</span>
+                          )}
+                          <span className="file-lib__date tabular">{doc.publishDate || '日期未填'}</span>
+                          <span className="file-lib__count tabular">
+                            {doc.attachments.length ? `${doc.attachments.length} 个附件` : '暂无附件'}
+                          </span>
+                        </span>
+                      </span>
+                    </button>
+                    <div className="file-lib__row-actions">
+                      <button
+                        type="button"
+                        className={`file-lib__action${downloading ? ' is-downloading' : ''}`}
+                        onClick={() => void handleDownload(doc, 0)}
+                        disabled={downloadingId !== null}
+                        aria-busy={downloading}
+                        aria-label={downloading ? `正在下载：${doc.title}` : `下载：${doc.title}`}
+                        title={downloading ? '正在下载' : '下载首个附件'}
+                      >
+                        {downloading ? (
+                          <><span className="file-lib__spinner" aria-hidden="true" /><span className="file-lib__download-text">下载中</span></>
+                        ) : <IconDownload />}
+                      </button>
+                      {canDelete && doc.source === 'live' && (
+                        <button
+                          type="button"
+                          className="file-lib__action file-lib__action--danger"
+                          onClick={() => void remove(doc)}
+                          aria-label={`删除：${doc.title}`}
+                          title="删除"
+                        >
+                          <IconTrash />
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+            <div ref={sentinelRef} className="file-lib__more" aria-live="polite">
+              {hasMore ? `已显示 ${visibleDocs.length} / ${filtered.length} · 继续下滑加载` : `共 ${filtered.length} 份文件`}
+            </div>
+          </>
         )}
       </div>
 
-      {preview && (
-        <div className="file-preview" role="dialog" aria-modal="true" aria-label={`预览：${preview.title}`}>
-          <button type="button" className="file-preview__scrim" onClick={() => setPreview(null)} aria-label="关闭预览" tabIndex={-1} />
-          <aside className="file-preview__drawer">
-            <div className="file-preview__bar">
-              <span>文件预览</span>
-              <button ref={previewCloseRef} type="button" className="file-preview__close" onClick={() => setPreview(null)} aria-label="关闭">×</button>
-            </div>
-            <div className="file-preview__body">
-              <div className="file-preview__sheet">
-                {preview.url ? (
-                  <iframe src={preview.url} title={preview.title} />
-                ) : (
-                  <div className="file-preview__placeholder" role="status">
-                    <span className="file-preview__sheet-icon"><QuickIcon name={docIcon} /></span>
-                    <strong>PDF 预览</strong>
-                    <span>当前为示例数据，接口接入后可在线预览真实文件</span>
-                  </div>
-                )}
-              </div>
-              <dl className="file-preview__meta">
-                <div><dt>文件名称</dt><dd>{preview.title}</dd></div>
-                <div><dt>文件类型</dt><dd>{preview.fileType.toUpperCase()}</dd></div>
-                <div><dt>发布日期</dt><dd className="tabular">{preview.publishDate}</dd></div>
-                <div><dt>分类</dt><dd>{preview.category ?? (preview.level ? LEVEL_LABELS[preview.level] : '未分类')}</dd></div>
-              </dl>
-              <Link to={`/documents/${preview.id}`} className="btn btn--primary file-preview__detail">打开详情页</Link>
-            </div>
-          </aside>
+      {notice && (
+        <div className={`file-lib__toast is-${notice.tone}`} role="status" aria-live="polite">
+          <span className="file-lib__toast-dot" aria-hidden="true" />
+          <span>{notice.text}</span>
+          <button type="button" onClick={() => setNotice(null)} aria-label="关闭提示"><IconClose /></button>
         </div>
       )}
     </>

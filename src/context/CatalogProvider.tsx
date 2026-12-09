@@ -15,6 +15,7 @@ import {
   CATALOG_REFRESH_EVENT, getCatalogMeta, resetCatalogDB, setCatalogDB, useCatalogVersion,
 } from '../services/catalogStore'
 import { readToken } from '../services/session'
+import { KNOWLEDGE_REFRESH_EVENT, loadKnowledge, resetKnowledge } from '../services/knowledgeApi'
 
 /** 同账号并发加载只发一次请求（StrictMode 双挂载、首页与内页同时进入） */
 let inFlight: { account: string; promise: Promise<CatalogLoadResult> } | null = null
@@ -42,11 +43,15 @@ export default function CatalogProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // 账号切换（含退出登录）时立刻失效旧数据，不等新请求返回
     if (getCatalogMeta().account !== account) resetCatalogDB({ account })
+    resetKnowledge(account)
 
     if (!canUseApi) {
       resetCatalogDB({ account })
       return
     }
+
+    // 知识库独立于目录加载：单类接口失败不影响其余页面，也不 CatalogProvider 的重挂载
+    void loadKnowledge(account, true)
 
     let cancelled = false
     const apply = ({ db, errors }: CatalogLoadResult) => {
@@ -65,11 +70,18 @@ export default function CatalogProvider({ children }: { children: ReactNode }) {
       inFlight = null
       loadFor(account).then(apply).catch(fail)
     }
+    // 知识库上传/删除后只重拉知识库，不动整棵目录
+    const onKnowledgeRefresh = () => {
+      void loadKnowledge(account, true, true)
+    }
+
     window.addEventListener(CATALOG_REFRESH_EVENT, onRefresh)
+    window.addEventListener(KNOWLEDGE_REFRESH_EVENT, onKnowledgeRefresh)
 
     return () => {
       cancelled = true
       window.removeEventListener(CATALOG_REFRESH_EVENT, onRefresh)
+      window.removeEventListener(KNOWLEDGE_REFRESH_EVENT, onKnowledgeRefresh)
     }
   }, [canUseApi, account])
 
