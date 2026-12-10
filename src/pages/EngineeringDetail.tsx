@@ -10,7 +10,7 @@ import ProgressFlow from '../components/ProgressFlow'
 import QuickIcon from '../components/QuickIcon'
 import LocationMap, { type MapPoint } from '../components/LocationMap'
 import EngineeringPhotos from '../components/EngineeringPhotos'
-import { DB_DATA, alive, byField, type ProjectTypeRow } from '../constant/rural_areas-data'
+import { DB_DATA, alive, byField } from '../constant/rural_areas-data'
 import { ENGINEERING_TYPE_LABELS, MOCK_FLOW_STAGE_INDEX, engineeringTypeLabel } from '../constant/business'
 import { amapNavigationUrl, getCurrentPosition } from '../services/amap'
 import { engineeringPosition, saveEngineeringPosition, type GeoPosition } from '../services/position'
@@ -50,17 +50,6 @@ type EngineeringForm = {
 }
 
 const TYPE_OPTIONS = Object.entries(ENGINEERING_TYPE_LABELS)
-
-function toForm(row: ProjectTypeRow): EngineeringForm {
-  return {
-    name: row.name ?? '',
-    type: row.type || 'OTHER',
-    standards: row.standards ?? '',
-    quantity: row.quantity ?? '',
-    contractPrice: row.contract_price != null ? String(row.contract_price) : '',
-    description: row.description ?? '',
-  }
-}
 
 function formatPosition(position: GeoPosition): string {
   return `经度 ${position.lng.toFixed(6)}，纬度 ${position.lat.toFixed(6)}`
