@@ -50,7 +50,7 @@ export default function ProgressBars({ rows }: ProgressBarsProps) {
 
   return (
     <ul className="progress-list">
-      {data.map((row) => (
+      {data.filter((row) => row.progress > 0).map((row) => (
         <li className="progress-item" key={row.code}>
           <Link to={`/tenders?type=${encodeURIComponent(row.code)}`} className="progress-item__link">
             <div className="progress-item__head">

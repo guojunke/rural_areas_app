@@ -1,4 +1,5 @@
 .sub-content {
+  min-width: 0;
   margin-bottom: var(--space-5);
 }
 

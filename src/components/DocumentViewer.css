@@ -44,8 +44,7 @@
 .doc-viewer__toolbar button:disabled { opacity: 0.4; cursor: default; }
 .doc-viewer__toolbar .doc-viewer__text-btn,
 .doc-viewer__toolbar .doc-viewer__fit { font-size: var(--type-2xs); font-weight: 600; }
-/* 主操作（图片放大 / PDF 全屏）用主题色描边，和次级文字按钮区分 */
-.doc-viewer__toolbar .doc-viewer__primary,
+/* PDF 全屏入口用主题色描边，和次级文字按钮区分 */
 .doc-viewer__toolbar .doc-viewer__immersive {
   border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
   color: var(--color-accent-strong);
@@ -55,7 +54,6 @@
 .doc-viewer.is-immersive { border: 0; border-radius: 0; }
 
 .doc-viewer__spacer { flex: 1 1 auto; }
-.doc-viewer__label { color: var(--color-muted); font-size: var(--type-xs); }
 .doc-viewer__zoom,
 .doc-viewer__page-indicator {
   display: inline-flex;
@@ -110,19 +108,20 @@
   line-height: 1.4;
 }
 
-/* 图片：内嵌等比预览，点击交给 MediaLightbox 全屏缩放 / 拖拽 */
-.doc-viewer__image-stage {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
+/* 图片以无边框缩略图显示，纵向触摸仍可滚动页面 */
+.doc-viewer__image-thumbnail {
+  display: grid;
+  place-items: center;
+  width: min(320px, 100%);
+  height: 190px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   cursor: zoom-in;
+  touch-action: pan-y;
 }
-.doc-viewer__image-stage:focus-visible { outline: 2px solid var(--color-accent-strong); outline-offset: -2px; }
-.doc-viewer__image-stage img {
+.doc-viewer__image-thumbnail:focus-visible { outline: 2px solid var(--color-accent-strong); outline-offset: 2px; }
+.doc-viewer__image-thumbnail img {
   display: block;
   max-width: 100%;
   max-height: 100%;
@@ -130,21 +129,25 @@
   user-select: none;
   -webkit-user-select: none;
 }
-.doc-viewer__image-hint {
-  position: absolute;
-  left: 50%;
-  bottom: max(10px, env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-  flex: none;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: rgba(43, 26, 16, 0.62);
-  color: #fff;
-  font-size: var(--type-2xs);
-  white-space: nowrap;
-  pointer-events: none;
-  backdrop-filter: blur(6px);
+.doc-viewer__pdf-entry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: min(320px, 100%);
+  min-height: 48px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-accent-strong);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
 }
+.doc-viewer__pdf-entry:hover { background: var(--color-surface-warm); }
+.doc-viewer__pdf-entry:focus-visible { outline: 2px solid var(--color-accent-strong); outline-offset: 3px; }
+.doc-viewer__pdf-entry.document-preview__viewer { height: auto; min-height: 48px; }
 .doc-viewer__status {
   padding: 48px 12px;
   color: var(--color-muted);
@@ -220,5 +223,4 @@
   /* 窄屏优先保留翻页 / 全屏 / 缩放 / 下载，次要入口收起避免工具条拥挤 */
   .doc-viewer__toolbar .doc-viewer__fit,
   .doc-viewer__toolbar .doc-viewer__window { display: none; }
-  .doc-viewer__image-hint { padding: 5px 10px; font-size: 10px; }
 }

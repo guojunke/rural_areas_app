@@ -11,6 +11,26 @@
   border-radius: 0;
 }
 
+/* 图片预览不使用面板包裹，缩略图在可用宽度内居中 */
+.document-preview.is-image {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.document-preview.is-image .document-preview__viewer {
+  height: 190px;
+  min-height: 0;
+}
+.document-preview.is-pdf-entry {
+  display: flex;
+  justify-content: center;
+  padding-block: var(--space-3);
+}
+
 /* 不可查看的格式没有内容可滚动，改为内容自适应高度，去掉上下大片留白 */
 .document-preview.is-placeholder .document-preview__viewer,
 .document-preview.is-placeholder .document-preview__mock {

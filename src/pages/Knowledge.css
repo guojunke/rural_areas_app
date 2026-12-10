@@ -1,6 +1,6 @@
 /* 知识库入口：政策与规范两类资料卡片 */
 .knowledge-page {
-  padding-block: var(--space-4) var(--space-6);
+  padding-bottom: var(--space-6);
 }
 
 .knowledge-grid {

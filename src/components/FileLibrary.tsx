@@ -11,8 +11,6 @@ type FileLibraryProps = {
   docs: KnowledgeDocument[]
   kind: KnowledgeKind
   loading: boolean
-  /** 真实登录账号：上传与空态提示对所有账号开放 */
-  canManage: boolean
   /** 仅超级管理员可删除（后端无上传人字段，前端按角色收紧） */
   canDelete: boolean
 }
@@ -64,16 +62,17 @@ function highlight(text: string, keyword: string): ReactNode {
 }
 
 /** 分类文件列表：搜索框 + 每屏 10 条触底加载，点击直达独立详情页 */
-export default function FileLibrary({ docs, kind, loading, canManage, canDelete }: FileLibraryProps) {
+export default function FileLibrary({ docs, kind, loading, canDelete }: FileLibraryProps) {
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
+  const [debouncedQuery, setDebouncedQuery] = useState('')
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const [downloadingId, setDownloadingId] = useState<string | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
   const sentinelRef = useRef<HTMLDivElement>(null)
   const lastLoadScrollRef = useRef(0)
 
-  const keyword = query.trim().toLowerCase()
+  const keyword = debouncedQuery.trim().toLowerCase()
   const filtered = useMemo(() => {
     return docs
       .filter((doc) => {
@@ -86,12 +85,16 @@ export default function FileLibrary({ docs, kind, loading, canManage, canDelete 
   const visibleDocs = loading ? [] : filtered.slice(0, visibleCount)
   const hasMore = visibleCount < filtered.length
 
-  /** 搜索变化时回到列表顶部，重置加载长度与滚动守卫 */
-  function resetVisible(): void {
-    if (window.scrollY > 0) window.scrollTo(0, 0)
-    lastLoadScrollRef.current = 0
-    setVisibleCount(PAGE_SIZE)
-  }
+  useEffect(() => {
+    if (query === debouncedQuery) return
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery(query)
+      if (window.scrollY > 0) window.scrollTo(0, 0)
+      lastLoadScrollRef.current = 0
+      setVisibleCount(PAGE_SIZE)
+    }, 250)
+    return () => window.clearTimeout(timer)
+  }, [query, debouncedQuery])
 
   // 触底加载下一批：用滚动事件实时判断哨兵位置，避免首屏哨兵已在 rootMargin 内时漏加载
   useEffect(() => {
@@ -165,12 +168,12 @@ export default function FileLibrary({ docs, kind, loading, canManage, canDelete 
               id="file-lib-query"
               type="search"
               value={query}
-              onChange={(event) => { setQuery(event.target.value); resetVisible() }}
+              onChange={(event) => setQuery(event.target.value)}
               placeholder={`搜索${categoryLabel}名称`}
               autoComplete="off"
             />
             {query && (
-              <button type="button" className="file-lib__clear" onClick={() => { setQuery(''); resetVisible() }} aria-label="清除搜索">
+              <button type="button" className="file-lib__clear" onClick={() => setQuery('')} aria-label="清除搜索">
                 <IconClose />
               </button>
             )}
@@ -189,8 +192,8 @@ export default function FileLibrary({ docs, kind, loading, canManage, canDelete 
         ) : filtered.length === 0 ? (
           <div className="file-lib__empty">
             <span className="file-lib__empty-icon"><QuickIcon name={kind} /></span>
-            <strong>{query ? '没有匹配的文件' : '这里还没有文件'}</strong>
-            <span>{query ? '换个关键词试试' : canManage ? '点击右上角「上传文件」添加' : '新文件同步后会显示在这里'}</span>
+            <strong>{debouncedQuery ? '没有匹配的文件' : '这里还没有文件'}</strong>
+            <span>{debouncedQuery ? '换个关键词试试' : '新文件同步后会显示在这里'}</span>
           </div>
         ) : (
           <>
@@ -212,7 +215,7 @@ export default function FileLibrary({ docs, kind, loading, canManage, canDelete 
                         <span>{doc.fileType}</span>
                       </span>
                       <span className="file-lib__main">
-                        <span className="file-lib__name" title={displayName}>{highlight(displayName, query.trim())}</span>
+                        <span className="file-lib__name" title={displayName}>{highlight(displayName, debouncedQuery.trim())}</span>
                         <span className="file-lib__sub">
                           {doc.realName && doc.realName !== doc.title && (
                             <span className="file-lib__origin" title={doc.title}>{doc.title}</span>

@@ -249,13 +249,13 @@ export default function EngineeringDetail() {
           )}
           <div className="eng-overview__head">
             <h3>工程信息</h3>
-            <button
+            {/* <button
               type="button"
               className="eng-overview__edit"
               onClick={() => { setForm(toForm(activeEngineering)); setNotice(null) }}
               disabled={!canEdit || saving}
               title={canEdit ? '编辑工程详情并保存到服务器' : '请使用真实账号登录后编辑'}
-            >编辑详情</button>
+            >编辑详情</button> */}
           </div>
           <div className="eng-overview__stats">
             <div><span>工程类型</span><strong>{engineeringTypeLabel(engineering.type)}</strong></div>

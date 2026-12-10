@@ -72,6 +72,8 @@ export default function DocumentDetail() {
   const attachment = doc.attachments[attachIndex]
   // 不支持在线查看 / 无附件时预览区按内容收缩，避免固定视口高度造成大块留白
   const isPlaceholder = !attachment || (!attachment.isPdf && !attachment.isImage)
+  const isImage = attachment?.isImage ?? false
+  const isPdfEntry = attachment?.isPdf === true && !immersive
 
   async function handleDownload(target: KnowledgeDocument): Promise<void> {
     if (downloading) return
@@ -125,7 +127,7 @@ export default function DocumentDetail() {
         </div>
       )}
 
-      <section className={`document-preview panel${isPlaceholder ? ' is-placeholder' : ''}${immersive ? ' is-immersive' : ''}`} aria-label="文件预览">
+      <section className={`document-preview${isImage ? ' is-image' : isPdfEntry ? ' is-pdf-entry' : ' panel'}${isPlaceholder ? ' is-placeholder' : ''}${immersive ? ' is-immersive' : ''}`} aria-label="文件预览">
         {attachment ? (
           <DocumentViewer
             key={attachment.url}

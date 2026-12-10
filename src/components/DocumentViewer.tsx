@@ -39,6 +39,7 @@ export default function DocumentViewer({
   const pageRefs = useRef<HTMLDivElement[]>([])
   const renderTasks = useRef<RenderTask[]>([])
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null)
+  const [pdfStarted, setPdfStarted] = useState(false)
   const [numPages, setNumPages] = useState(0)
   const [currentPage, setCurrentPage] = useState(1)
   const [zoom, setZoom] = useState(1)
@@ -47,11 +48,11 @@ export default function DocumentViewer({
   const [downloading, setDownloading] = useState(false)
   const [notice, setNotice] = useState('')
   const [lightboxItem, setLightboxItem] = useState<MediaItem | null>(null)
-  const loading = viewerKind === 'pdf' && !pdf && !error
+  const loading = viewerKind === 'pdf' && pdfStarted && !pdf && !error
 
   // PDF 只加载一次；缩放/跳转不重复请求
   useEffect(() => {
-    if (viewerKind !== 'pdf') return
+    if (viewerKind !== 'pdf' || !pdfStarted) return
     let cancelled = false
     const task = pdfjsLib.getDocument({ url: attachment.url })
     task.promise.then((doc) => {
@@ -68,11 +69,11 @@ export default function DocumentViewer({
       renderTasks.current = []
       void task.destroy().catch(() => {})
     }
-  }, [attachment.url, viewerKind])
+  }, [attachment.url, pdfStarted, viewerKind])
 
   // 逐页渲染为 canvas：用原生滚动容器承载，翻页/缩放全部可控
   useEffect(() => {
-    if (viewerKind !== 'pdf' || !pdf) return
+    if (viewerKind !== 'pdf' || !pdf || !immersive) return
     const container = scrollRef.current
     if (!container) return
     let cancelled = false
@@ -117,11 +118,11 @@ export default function DocumentViewer({
       container.replaceChildren()
       pageRefs.current = []
     }
-  }, [pdf, zoom, viewerKind])
+  }, [immersive, pdf, zoom, viewerKind])
 
   // 滚动时同步当前页码
   useEffect(() => {
-    if (viewerKind !== 'pdf') return
+    if (viewerKind !== 'pdf' || !immersive) return
     const container = scrollRef.current
     if (!container) return
     let frame = 0
@@ -142,7 +143,7 @@ export default function DocumentViewer({
       container.removeEventListener('scroll', onScroll)
       if (frame) window.cancelAnimationFrame(frame)
     }
-  }, [viewerKind, numPages])
+  }, [immersive, numPages, viewerKind])
 
   const goToPage = useCallback((number: number): void => {
     const target = Math.min(Math.max(number, 1), numPages || 1)
@@ -202,53 +203,69 @@ export default function DocumentViewer({
     )
   }
 
+  if (viewerKind === 'image') {
+    return (
+      <>
+        <button
+          type="button"
+          className={`doc-viewer__image-thumbnail ${className}`}
+          onClick={openLightbox}
+          aria-label={`放大查看：${attachment.fileName}`}
+          title="点击放大查看"
+        >
+          <img src={attachment.url} alt={attachment.fileName} />
+        </button>
+        {lightboxItem && <MediaLightbox item={lightboxItem} onClose={() => setLightboxItem(null)} />}
+      </>
+    )
+  }
+
+  if (!immersive) {
+    return (
+      <button
+        type="button"
+        className={`doc-viewer__pdf-entry ${className}`}
+        onClick={() => {
+          setPdfStarted(true)
+          onToggleImmersive?.()
+        }}
+        aria-label={`点击查看文件内容：${attachment.fileName}`}
+      >
+        点击查看文件内容
+      </button>
+    )
+  }
+
   return (
     <>
       <div className={`doc-viewer ${immersive ? 'is-immersive' : ''} ${className}`} data-doc-viewer={viewerKind}>
         <div className="doc-viewer__toolbar" role="toolbar" aria-label="文件查看工具">
-          {viewerKind === 'pdf' ? (
-            <>
-              <button type="button" onClick={() => goToPage(currentPage - 1)} disabled={currentPage <= 1} aria-label="上一页" title="上一页">‹</button>
-              <span className="doc-viewer__page-indicator tabular" aria-live="polite">
-                <input
-                  type="number"
-                  min={1}
-                  max={numPages || 1}
-                  value={currentPage}
-                  aria-label="当前页码"
-                  onChange={(event) => goToPage(Number(event.target.value) || 1)}
-                />
-                <span>/ {numPages || '—'}</span>
-              </span>
-              <button type="button" onClick={() => goToPage(currentPage + 1)} disabled={currentPage >= numPages} aria-label="下一页" title="下一页">›</button>
-            </>
-          ) : (
-            <span className="doc-viewer__label">图片预览</span>
-          )}
+          <button type="button" onClick={() => goToPage(currentPage - 1)} disabled={currentPage <= 1} aria-label="上一页" title="上一页">‹</button>
+          <span className="doc-viewer__page-indicator tabular" aria-live="polite">
+            <input
+              type="number"
+              min={1}
+              max={numPages || 1}
+              value={currentPage}
+              aria-label="当前页码"
+              onChange={(event) => goToPage(Number(event.target.value) || 1)}
+            />
+            <span>/ {numPages || '—'}</span>
+          </span>
+          <button type="button" onClick={() => goToPage(currentPage + 1)} disabled={currentPage >= numPages} aria-label="下一页" title="下一页">›</button>
           <span className="doc-viewer__spacer" />
-          {viewerKind === 'image' ? (
+          {onToggleImmersive && (
             <button
               type="button"
-              className="doc-viewer__text-btn doc-viewer__primary"
-              onClick={openLightbox}
-              title="全屏放大查看图片"
-            >⤢ 放大查看</button>
-          ) : (
-            <>
-              {onToggleImmersive && (
-                <button
-                  type="button"
-                  className="doc-viewer__text-btn doc-viewer__immersive"
-                  onClick={onToggleImmersive}
-                  title={immersive ? '退出全屏' : '全屏查看 PDF'}
-                >{immersive ? '退出全屏' : '⤢ 全屏'}</button>
-              )}
-              <button type="button" onClick={() => changeZoom(-0.25)} disabled={zoom <= 0.5} aria-label="缩小" title="缩小">−</button>
-              <span className="doc-viewer__zoom tabular">{Math.round(zoom * 100)}%</span>
-              <button type="button" onClick={() => changeZoom(0.25)} disabled={zoom >= 2.5} aria-label="放大" title="放大">＋</button>
-              <button type="button" className="doc-viewer__fit" onClick={() => setZoom(1)} title="恢复适应宽度">适应</button>
-            </>
+              className="doc-viewer__text-btn doc-viewer__immersive"
+              onClick={onToggleImmersive}
+              title={immersive ? '退出全屏' : '全屏查看 PDF'}
+            >{immersive ? '退出全屏' : '⤢ 全屏'}</button>
           )}
+          <button type="button" onClick={() => changeZoom(-0.25)} disabled={zoom <= 0.5} aria-label="缩小" title="缩小">−</button>
+          <span className="doc-viewer__zoom tabular">{Math.round(zoom * 100)}%</span>
+          <button type="button" onClick={() => changeZoom(0.25)} disabled={zoom >= 2.5} aria-label="放大" title="放大">＋</button>
+          <button type="button" className="doc-viewer__fit" onClick={() => setZoom(1)} title="恢复适应宽度">适应</button>
           <button
             type="button"
             className="doc-viewer__text-btn doc-viewer__window"
@@ -266,21 +283,7 @@ export default function DocumentViewer({
         </div>
 
         <div className="doc-viewer__scroll" ref={scrollRef} tabIndex={0} aria-label="文件内容，可滚动翻页">
-          {viewerKind === 'image' ? (
-            <div
-              className="doc-viewer__image-stage"
-              role="button"
-              tabIndex={0}
-              onClick={openLightbox}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLightbox() }
-              }}
-              aria-label={`放大查看：${attachment.fileName}`}
-            >
-              <img src={attachment.url} alt={attachment.fileName} />
-              <span className="doc-viewer__image-hint">⤢ 点击放大查看 · 支持双指缩放与拖拽</span>
-            </div>
-          ) : loading ? (
+          {loading ? (
             <p className="doc-viewer__status">正在加载 PDF…</p>
           ) : error ? (
             <p className="doc-viewer__status is-error">{error}</p>
@@ -290,7 +293,6 @@ export default function DocumentViewer({
           <p className="doc-viewer__foot" role="status" aria-live="polite">{rendering ? '正在绘制页面…' : notice}</p>
         )}
       </div>
-      {lightboxItem && <MediaLightbox item={lightboxItem} onClose={() => setLightboxItem(null)} />}
     </>
   )
 }
