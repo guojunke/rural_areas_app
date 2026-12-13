@@ -4,8 +4,11 @@ import { useNavigate } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
 import QuickIcon from '../components/QuickIcon'
+import TenderTabs from '../components/TenderTabs'
 import heroImage from '../assets/hero.png'
 import { useAuth } from '../context/auth-context'
+import { useCatalogVersion } from '../services/catalogStore'
+import { getTenderOptions } from '../services/tenderOptions'
 import {
   LOG_KIND_LABELS,
   LOG_STATUS_LABELS,
@@ -39,6 +42,14 @@ export default function WorkLogs({ kind }: { kind: LogKind }) {
   const navigate = useNavigate()
   const demo = Boolean(user?.demo)
   const roleId = user?.roleId
+  const catalogVersion = useCatalogVersion()
+  void catalogVersion
+  const tenderOptions = getTenderOptions()
+  const [selectedTenderIdState, setSelectedTenderId] = useState<number | null>(() => tenderOptions[0]?.id ?? null)
+  const selectedTenderId = selectedTenderIdState != null
+    && tenderOptions.some((option) => option.id === selectedTenderIdState)
+    ? selectedTenderIdState
+    : tenderOptions[0]?.id ?? null
   const [permissions, setPermissions] = useState<WorkLogPermissions>({ canSubmit: [], canReview: [] })
   const [rows, setRows] = useState<WorkLogItem[]>([])
   const [loading, setLoading] = useState(false)
@@ -56,10 +67,15 @@ export default function WorkLogs({ kind }: { kind: LogKind }) {
   const submitAllowed = canSubmit(permissions, kind)
 
   const load = useCallback(async () => {
+    if (selectedTenderId == null) {
+      setRows([])
+      setLoading(false)
+      return
+    }
     setLoading(true)
     setError('')
     try {
-      const data = await listAllWorkLogs(demo, kind, roleId)
+      const data = await listAllWorkLogs(demo, kind, roleId, selectedTenderId)
       setRows(data.dataList)
     } catch (caught) {
       setRows([])
@@ -67,7 +83,7 @@ export default function WorkLogs({ kind }: { kind: LogKind }) {
     } finally {
       setLoading(false)
     }
-  }, [demo, kind, roleId])
+  }, [demo, kind, roleId, selectedTenderId])
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void load() }, 0)
@@ -133,6 +149,10 @@ export default function WorkLogs({ kind }: { kind: LogKind }) {
   }
 
   async function handleSubmit() {
+    if (selectedTenderId == null) {
+      setFormError('请先选择标段')
+      return
+    }
     if (!formContent.trim()) {
       setFormError('请填写日志内容')
       return
@@ -140,7 +160,7 @@ export default function WorkLogs({ kind }: { kind: LogKind }) {
     setProcessing(true)
     setFormError('')
     try {
-      await submitWorkLog(demo, kind, { content: formContent.trim(), images: formImages })
+      await submitWorkLog(demo, kind, { content: formContent.trim(), images: formImages }, selectedTenderId)
       setFormOpen(false)
       await load()
     } catch (caught) {
@@ -167,6 +187,7 @@ export default function WorkLogs({ kind }: { kind: LogKind }) {
       />
 
       <div className="list-page__scroll">
+        <TenderTabs options={tenderOptions} selectedId={selectedTenderId} onChange={setSelectedTenderId} />
         {error && <p className="worklogs__error" role="alert">{error}</p>}
 
         {loading ? (
@@ -205,7 +226,7 @@ export default function WorkLogs({ kind }: { kind: LogKind }) {
         )}
       </div>
 
-      {submitAllowed && (
+      {submitAllowed && selectedTenderId != null && (
         <div className="list-page__footer">
           <div className="list-page__footer-inner">
             <button type="button" className="worklogs__create" onClick={openCreate}>

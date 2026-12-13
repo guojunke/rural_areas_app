@@ -23,6 +23,7 @@ export type NoticeImage = {
 export type NoticeItem = {
   id: NoticeId
   serialNo: number
+  tenderId?: number
   title: string
   status: NoticeStatus
   content: string
@@ -155,10 +156,15 @@ export async function fetchNoticePermissions(demo: boolean): Promise<NoticePermi
 }
 
 /** 取可见通知单（逐页读完服务端数据）。 */
-export async function listAllNotices(demo: boolean, roleId?: number): Promise<NoticePage> {
+export async function listAllNotices(
+  demo: boolean,
+  roleId?: number,
+  tenderId?: number,
+): Promise<NoticePage> {
   const role = roleId ?? (demo ? demoRoleId() : undefined)
   if (demo) {
     const rows = sortByLatest(readAll()
+      .filter((row) => tenderId == null || row.tenderId === tenderId)
       .filter((row) => role !== 2 || row.status === 'approved')
       .map(toItem))
     return { dataList: rows, total: rows.length }
@@ -169,7 +175,7 @@ export async function listAllNotices(demo: boolean, roleId?: number): Promise<No
   let pageNum = 1
   let total = Number.POSITIVE_INFINITY
   while (dataList.length < total) {
-    const page = await apiGet<NoticePage>('/api/supervisorNotice/list', { pageNum, pageSize })
+    const page = await apiGet<NoticePage>('/api/supervisorNotice/list', { tenderId, pageNum, pageSize })
     const fresh = page.dataList.filter((row) => !seen.has(String(row.id)))
     if (fresh.length === 0) break
     fresh.forEach((row) => seen.add(String(row.id)))
@@ -178,7 +184,9 @@ export async function listAllNotices(demo: boolean, roleId?: number): Promise<No
     if (page.dataList.length === 0) break
     pageNum += 1
   }
-  const visible = dataList.filter((row) => role !== 2 || row.status === 'approved')
+  const visible = dataList
+    .filter((row) => tenderId == null || row.tenderId == null || row.tenderId === tenderId)
+    .filter((row) => role !== 2 || row.status === 'approved')
   return { dataList: sortByLatest(visible), total: visible.length }
 }
 
@@ -205,7 +213,11 @@ export async function fetchNoticeDetail(demo: boolean, id: NoticeId): Promise<No
 }
 
 /** 监理发起通知单。 */
-export async function issueNotice(demo: boolean, draft: NoticeDraft): Promise<NoticeId> {
+export async function issueNotice(
+  demo: boolean,
+  draft: NoticeDraft,
+  tenderId?: number,
+): Promise<NoticeId> {
   if (demo) {
     const roleId = demoRoleId()
     if (roleId !== 4) throw new Error('只有监理可以发起通知单')
@@ -213,6 +225,7 @@ export async function issueNotice(demo: boolean, draft: NoticeDraft): Promise<No
     const row: LocalNotice = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       serialNo: readAll().reduce((max, item) => Math.max(max, item.serialNo), 0) + 1,
+      tenderId,
       title: draft.title.trim(),
       issuerName: readAuthUser()?.displayName ?? '项目监理部',
       status: 'pending',
@@ -222,7 +235,11 @@ export async function issueNotice(demo: boolean, draft: NoticeDraft): Promise<No
     writeAll([row, ...readAll()])
     return row.id
   }
-  const form = await buildNoticeForm({ title: draft.title, content: draft.content }, draft.images)
+  const form = await buildNoticeForm({
+    title: draft.title,
+    content: draft.content,
+    ...(tenderId != null ? { tenderId: String(tenderId) } : {}),
+  }, draft.images)
   const data = await apiUpload<{ id: number }>('/api/supervisorNotice/issue', form)
   return data.id
 }
@@ -430,6 +447,7 @@ type LocalEntry = {
 type LocalNotice = {
   id: string
   serialNo: number
+  tenderId?: number
   title: string
   issuerName: string
   status: NoticeStatus
@@ -449,12 +467,14 @@ function seedNotices(): LocalNotice[] {
   const rows: LocalNotice[] = [
     {
       id: 'seed-road-compact', serialNo: 1, title: 'K0+120 段路基压实度整改通知',
+      tenderId: 2,
       issuerName: '项目监理部', status: 'pending', lastSubmitAt: '2026-12-06 09:20:00',
       entries: [newEntry(1, 'issue', '巡查发现 K0+120～K0+180 段路基压实度抽检两点低于设计 93% 要求，请补压并复检。',
         [image('路基现场.jpg', ROAD_IMAGE)], '2026-12-06 09:20:00', '项目监理部')],
     },
     {
       id: 'seed-well-safety', serialNo: 2, title: '井1 施工现场临边防护整改通知',
+      tenderId: 2,
       issuerName: '项目监理部', status: 'replied', lastSubmitAt: '2026-12-06 10:05:00',
       entries: [
         newEntry(1, 'issue', '机井作业区临边围挡缺失、警示标识不足，请当日完成围挡搭设与警示牌设置。',
@@ -465,6 +485,7 @@ function seedNotices(): LocalNotice[] {
     },
     {
       id: 'seed-road-drain', serialNo: 3, title: '路1 排水沟砌筑工艺调整通知',
+      tenderId: 2,
       issuerName: '项目监理部', status: 'approved', lastSubmitAt: '2026-12-05 17:10:00',
       entries: [
         newEntry(1, 'issue', 'K0+300 右侧排水沟砌筑砂浆标号由 M7.5 调整为 M10，沟底纵坡不小于 0.3%。',
@@ -475,6 +496,7 @@ function seedNotices(): LocalNotice[] {
     },
     {
       id: 'seed-well-tube', serialNo: 4, title: '井1 井壁管安装垂直度整改通知',
+      tenderId: 2,
       issuerName: '项目监理部', status: 'rejected', lastSubmitAt: '2026-12-03 16:25:00',
       entries: [
         newEntry(1, 'issue', '井壁管安装垂直度偏差超出允许范围，请校正并重新测定。',
@@ -517,7 +539,12 @@ function readAll(): LocalNotice[] {
       return seeded
     }
     const parsed: unknown = JSON.parse(raw)
-    return Array.isArray(parsed) ? parsed.filter(isNotice) : seedNotices()
+    return Array.isArray(parsed)
+      ? parsed.filter(isNotice).map((row) => ({
+        ...row,
+        tenderId: typeof row.tenderId === 'number' ? row.tenderId : 2,
+      }))
+      : seedNotices()
   } catch {
     return seedNotices()
   }
@@ -537,6 +564,7 @@ function toItem(row: LocalNotice): NoticeItem {
   return {
     id: row.id,
     serialNo: row.serialNo,
+    tenderId: row.tenderId,
     title: row.title,
     status: row.status,
     content: first?.content ?? '',

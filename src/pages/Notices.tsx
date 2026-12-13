@@ -4,8 +4,11 @@ import { useNavigate } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
 import QuickIcon from '../components/QuickIcon'
+import TenderTabs from '../components/TenderTabs'
 import heroImage from '../assets/hero.png'
 import { useAuth } from '../context/auth-context'
+import { useCatalogVersion } from '../services/catalogStore'
+import { getTenderOptions } from '../services/tenderOptions'
 import {
   NOTICE_STATUS_LABELS,
   MAX_NOTICE_IMAGE_COUNT,
@@ -38,6 +41,14 @@ export default function Notices() {
   const navigate = useNavigate()
   const demo = Boolean(user?.demo)
   const roleId = user?.roleId
+  const catalogVersion = useCatalogVersion()
+  void catalogVersion
+  const tenderOptions = getTenderOptions()
+  const [selectedTenderIdState, setSelectedTenderId] = useState<number | null>(() => tenderOptions[0]?.id ?? null)
+  const selectedTenderId = selectedTenderIdState != null
+    && tenderOptions.some((option) => option.id === selectedTenderIdState)
+    ? selectedTenderIdState
+    : tenderOptions[0]?.id ?? null
   const [permissions, setPermissions] = useState<NoticePermissions>({
     canIssue: false, canReply: false, canReview: false,
   })
@@ -58,10 +69,15 @@ export default function Notices() {
   const issueAllowed = canIssueNotice(permissions)
 
   const load = useCallback(async () => {
+    if (selectedTenderId == null) {
+      setRows([])
+      setLoading(false)
+      return
+    }
     setLoading(true)
     setError('')
     try {
-      const data = await listAllNotices(demo, roleId)
+      const data = await listAllNotices(demo, roleId, selectedTenderId)
       setRows(data.dataList)
     } catch (caught) {
       setRows([])
@@ -69,7 +85,7 @@ export default function Notices() {
     } finally {
       setLoading(false)
     }
-  }, [demo, roleId])
+  }, [demo, roleId, selectedTenderId])
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void load() }, 0)
@@ -136,6 +152,10 @@ export default function Notices() {
   }
 
   async function handleSubmit() {
+    if (selectedTenderId == null) {
+      setFormError('请先选择标段')
+      return
+    }
     if (!formTitle.trim()) {
       setFormError('请填写通知事项')
       return
@@ -147,7 +167,7 @@ export default function Notices() {
     setProcessing(true)
     setFormError('')
     try {
-      await issueNotice(demo, { title: formTitle.trim(), content: formContent.trim(), images: formImages })
+      await issueNotice(demo, { title: formTitle.trim(), content: formContent.trim(), images: formImages }, selectedTenderId)
       setFormOpen(false)
       await load()
     } catch (caught) {
@@ -174,6 +194,7 @@ export default function Notices() {
       />
 
       <div className="list-page__scroll">
+        <TenderTabs options={tenderOptions} selectedId={selectedTenderId} onChange={setSelectedTenderId} />
         {error && <p className="worklogs__error" role="alert">{error}</p>}
         {loading ? (
           <p className="worklogs__loading">加载中…</p>
@@ -214,7 +235,7 @@ export default function Notices() {
         )}
       </div>
 
-      {issueAllowed && (
+      {issueAllowed && selectedTenderId != null && (
         <div className="list-page__footer">
           <div className="list-page__footer-inner">
             <button type="button" className="worklogs__create" onClick={openCreate}>

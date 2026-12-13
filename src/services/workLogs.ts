@@ -21,6 +21,7 @@ export type WorkLogImage = {
 export type WorkLogItem = {
   id: WorkLogId
   kind: LogKind
+  tenderId?: number
   serialNo: number
   status: LogStatus
   content: string
@@ -99,6 +100,7 @@ type LocalEntry = {
 type LocalLog = {
   id: string
   kind: LogKind
+  tenderId?: number
   serialNo: number
   status: LogStatus
   reporterName: string
@@ -182,10 +184,12 @@ export async function listAllWorkLogs(
   demo: boolean,
   kind: LogKind,
   roleId?: number,
+  tenderId?: number,
 ): Promise<WorkLogPage> {
   const role = roleId ?? (demo ? demoRoleId() : undefined)
   if (demo) {
     const rows = sortByLatest(readLocal(kind)
+      .filter((row) => tenderId == null || row.tenderId === tenderId)
       .filter((row) => !(role === 2 && kind === 'construction' && row.status !== 'approved')))
       .map(toItem)
     return { dataList: rows, total: rows.length }
@@ -198,7 +202,7 @@ export async function listAllWorkLogs(
   let total = Number.POSITIVE_INFINITY
 
   while (dataList.length < total) {
-    const page = await apiGet<WorkLogPage>('/api/worklog/list', { kind, pageNum, pageSize })
+    const page = await apiGet<WorkLogPage>('/api/worklog/list', { kind, tenderId, pageNum, pageSize })
     const fresh = page.dataList.filter((row) => !seen.has(row.id))
     if (fresh.length === 0) break
     fresh.forEach((row) => seen.add(row.id))
@@ -208,7 +212,9 @@ export async function listAllWorkLogs(
     pageNum += 1
   }
 
-  const visible = dataList.filter((row) => !(role === 2 && kind === 'construction' && row.status !== 'approved'))
+  const visible = dataList
+    .filter((row) => tenderId == null || row.tenderId == null || row.tenderId === tenderId)
+    .filter((row) => !(role === 2 && kind === 'construction' && row.status !== 'approved'))
   return { dataList: sortByLatest(visible), total: visible.length }
 }
 
@@ -308,7 +314,12 @@ export async function fetchWorkLogDetail(demo: boolean, id: WorkLogId): Promise<
 }
 
 /** 上报日志。 */
-export async function submitWorkLog(demo: boolean, kind: LogKind, draft: WorkLogDraft): Promise<WorkLogId> {
+export async function submitWorkLog(
+  demo: boolean,
+  kind: LogKind,
+  draft: WorkLogDraft,
+  tenderId?: number,
+): Promise<WorkLogId> {
   if (demo) {
     const roleId = demoRoleId()
     const allowed = (kind === 'construction' && roleId === 3)
@@ -319,6 +330,7 @@ export async function submitWorkLog(demo: boolean, kind: LogKind, draft: WorkLog
     const local: LocalLog = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       kind,
+      tenderId,
       serialNo,
       status: 'pending',
       reporterName: '现场人员',
@@ -328,7 +340,7 @@ export async function submitWorkLog(demo: boolean, kind: LogKind, draft: WorkLog
     writeLocal([local, ...readAll()])
     return local.id
   }
-  const data = await apiUpload<{ id: number }>('/api/worklog/submit', await buildForm(draft, kind))
+  const data = await apiUpload<{ id: number }>('/api/worklog/submit', await buildForm(draft, kind, tenderId))
   return data.id
 }
 
@@ -389,9 +401,10 @@ export async function reviewWorkLog(
 }
 
 /** 表单图片统一转成真实文件：新选的是 data URL，历史图片要先从服务器取回字节。 */
-async function buildForm(draft: WorkLogDraft, kind?: LogKind): Promise<FormData> {
+async function buildForm(draft: WorkLogDraft, kind?: LogKind, tenderId?: number): Promise<FormData> {
   const form = new FormData()
   if (kind) form.append('kind', kind)
+  if (tenderId != null) form.append('tenderId', String(tenderId))
   form.append('content', draft.content)
   for (const [index, image] of draft.images.entries()) {
     const name = image.name || image.fileName || `日志图片_${index + 1}.jpg`
@@ -462,6 +475,7 @@ function normalize(value: unknown): LocalLog | null {
     return {
       id: row.id,
       kind: row.kind,
+      tenderId: typeof row.tenderId === 'number' ? row.tenderId : 2,
       serialNo: typeof row.serialNo === 'number' ? row.serialNo : 1,
       status: row.status ?? 'pending',
       reporterName: row.reporterName ?? row.author ?? '现场人员',
@@ -473,6 +487,7 @@ function normalize(value: unknown): LocalLog | null {
   return {
     id: row.id,
     kind: row.kind,
+    tenderId: typeof row.tenderId === 'number' ? row.tenderId : 2,
     serialNo: 1,
     status: row.status ?? 'pending',
     reporterName: row.author ?? '现场人员',
@@ -509,6 +524,7 @@ function toItem(row: LocalLog): WorkLogItem {
   return {
     id: row.id,
     kind: row.kind,
+    tenderId: row.tenderId,
     serialNo: row.serialNo,
     status: row.status,
     content: first?.content ?? '',
