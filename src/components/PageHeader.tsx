@@ -35,7 +35,7 @@ export default function PageHeader({
   eyebrow,
   crumbs = [],
   description,
-  hideHeading = false,
+  hideHeading = true,
   action,
   hideMeta = false,
   titleClassName = '',

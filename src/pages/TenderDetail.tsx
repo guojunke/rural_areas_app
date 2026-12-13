@@ -2,7 +2,6 @@ import { useParams } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
 import FieldGrid from '../components/FieldGrid'
-import DetailTabs, { type DetailTab } from '../components/DetailTabs'
 import SubContentList from '../components/SubContentList'
 import { DB_DATA, alive, byField } from '../constant/rural_areas-data'
 import { engineeringTypeLabel } from '../constant/business'
@@ -36,26 +35,6 @@ export default function TenderDetail() {
     to: engineeringDetailPath(row.id, tender.id),
     icon: 'road',
   }))
-  const tabs: DetailTab[] = [
-    {
-      id: 'overview',
-      label: '概览',
-      content: (
-        <FieldGrid
-          fields={[
-            { label: '标段名称', value: tender.tender_name },
-            { label: '所属项目区', value: project?.project_name ?? '未关联' },
-            { label: '中标单位', value: tender.company },
-            { label: '负责人', value: tender.leader },
-            { label: '负责人电话', value: tender.phone },
-            { label: '规格', value: tender.standards },
-            { label: '描述', value: tender.title, wide: true },
-          ]}
-        />
-      ),
-    },
-  ]
-
   return (
     <main className="shell list-page">
       <PageHeader
@@ -67,7 +46,17 @@ export default function TenderDetail() {
           { label: tender.tender_name },
         ]}
       />
-      <DetailTabs tabs={tabs} storageKey={`detail-tab-tender-${tender.id}`} />
+      <FieldGrid
+        fields={[
+          { label: '标段名称', value: tender.tender_name },
+          { label: '所属项目区', value: project?.project_name ?? '未关联' },
+          { label: '中标单位', value: tender.company },
+          { label: '负责人', value: tender.leader },
+          { label: '负责人电话', value: tender.phone },
+          { label: '规格', value: tender.standards },
+          { label: '描述', value: tender.title, wide: true },
+        ]}
+      />
       <div className="detail-tab-stack">
         <SubContentList title="工程量" items={engineeringItems} emptyText="该标段暂无工程量" />
       </div>

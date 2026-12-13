@@ -147,10 +147,7 @@ export default function EngineeringProgress({ engineeringId }: { engineeringId: 
                     <span>%</span>
                   </label>
                 ) : (
-                  <span className="engineering-progress__values tabular">
-                    <span className="engineering-progress__day">昨日 +{item.day_num ?? 0}{item.unit ?? ''}</span>
-                    <strong>{value}{item.unit ?? '%'}</strong>
-                  </span>
+                  <strong className="engineering-progress__value tabular">{value}{item.unit ?? '%'}</strong>
                 )}
               </div>
               <div
