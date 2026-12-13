@@ -1,17 +1,29 @@
-/* 监理通知单：列表沿用日志表的三列结构，只补充事项标题与二级时间 */
+/* 监理通知单：事项标题与状态同列，发起人独立成第三列 */
 .notices__row-body {
   display: grid;
   gap: 4px;
   min-width: 0;
 }
 
-.notices__row-body strong {
+.notices__title-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.notices__title-line strong {
+  min-width: 0;
   overflow: hidden;
   color: var(--color-text);
   font-size: var(--type-sm);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.notices__title-line .worklogs__status {
+  flex: none;
 }
 
 .notices__row-body time {
@@ -29,5 +41,5 @@
 }
 
 @media (max-width: 600px) {
-  .notices__row-body strong { font-size: var(--type-xs); }
+  .notices__title-line strong { font-size: var(--type-xs); }
 }

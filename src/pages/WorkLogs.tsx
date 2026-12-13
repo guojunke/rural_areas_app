@@ -182,7 +182,7 @@ export default function WorkLogs({ kind }: { kind: LogKind }) {
             <li className="worklogs__list-head" aria-hidden="true">
               <span>序号</span>
               <span>上报日期</span>
-              <span>状态</span>
+              <span>上报人</span>
             </li>
             {rows.map((row, index) => (
               <li key={row.id}>
@@ -193,8 +193,11 @@ export default function WorkLogs({ kind }: { kind: LogKind }) {
                   onClick={() => navigate(`/work-logs/detail/${kind}/${row.id}?seq=${index + 1}`)}
                 >
                   <span className="worklogs__serial">{index + 1}</span>
-                  <time className="worklogs__date" dateTime={row.submitTime.replace(' ', 'T')}>{formatDate(row.submitTime)}</time>
-                  <span className={`worklogs__status is-${row.status}`}>{LOG_STATUS_LABELS[row.status]}</span>
+                  <span className="worklogs__date-cell">
+                    <time className="worklogs__date" dateTime={row.submitTime.replace(' ', 'T')}>{formatDate(row.submitTime)}</time>
+                    <span className={`worklogs__status is-${row.status}`}>{LOG_STATUS_LABELS[row.status]}</span>
+                  </span>
+                  <span className="worklogs__reporter" title={row.reporterName}>{row.reporterName}</span>
                 </button>
               </li>
             ))}

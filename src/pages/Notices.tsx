@@ -188,7 +188,7 @@ export default function Notices() {
             <li className="worklogs__list-head" aria-hidden="true">
               <span>序号</span>
               <span>通知事项</span>
-              <span>状态</span>
+              <span>发起人</span>
             </li>
             {rows.map((row, index) => (
               <li key={row.id}>
@@ -200,10 +200,13 @@ export default function Notices() {
                 >
                   <span className="worklogs__serial">{index + 1}</span>
                   <span className="notices__row-body">
-                    <strong>{row.title}</strong>
+                    <span className="notices__title-line">
+                      <strong>{row.title}</strong>
+                      <span className={`worklogs__status is-${row.status}`}>{NOTICE_STATUS_LABELS[row.status]}</span>
+                    </span>
                     <time dateTime={row.submitTime.replace(' ', 'T')}>{formatDate(row.submitTime)}</time>
                   </span>
-                  <span className={`worklogs__status is-${row.status}`}>{NOTICE_STATUS_LABELS[row.status]}</span>
+                  <span className="worklogs__reporter" title={row.issuerName}>{row.issuerName}</span>
                 </button>
               </li>
             ))}

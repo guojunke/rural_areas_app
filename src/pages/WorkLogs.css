@@ -46,7 +46,7 @@
 .worklogs__list-head,
 .worklogs__row {
   display: grid;
-  grid-template-columns: 72px minmax(0, 1fr) 96px;
+  grid-template-columns: 72px minmax(0, 1fr) 128px;
   align-items: center;
   gap: var(--space-3);
 }
@@ -114,6 +114,24 @@
 
 .worklogs__row:hover .worklogs__date { color: var(--color-accent-strong); }
 
+.worklogs__date-cell {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  min-width: 0;
+}
+
+.worklogs__reporter {
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: var(--type-sm);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.worklogs__row:hover .worklogs__reporter { color: var(--color-accent-strong); }
+
 .worklogs__status {
   flex: none;
   padding: 3px 10px;
@@ -130,10 +148,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 76px;
-  padding: 6px 10px;
-  font-size: var(--type-xs);
+  min-width: 0;
+  padding: 2px 7px;
+  font-size: 10px;
   font-weight: 600;
+  line-height: 1.25;
   white-space: nowrap;
 }
 
@@ -364,10 +383,10 @@
   .worklogs__list { border-radius: var(--radius-md); }
   .worklogs__list-head { padding: 12px var(--space-3); }
   .worklogs__list-head,
-  .worklogs__row { grid-template-columns: 56px minmax(0, 1fr) 68px; gap: var(--space-2); }
+  .worklogs__row { grid-template-columns: 56px minmax(0, 1fr) 72px; gap: var(--space-2); }
   .worklogs__row { min-height: 64px; padding: var(--space-3); }
   .worklogs__serial { width: 36px; height: 36px; font-size: var(--type-sm); }
-  .worklogs__list .worklogs__status { min-width: 0; padding: 4px 6px; font-size: var(--type-2xs); }
+  .worklogs__reporter { font-size: var(--type-xs); }
   .worklogs__backdrop { align-items: flex-end; padding: var(--space-2); }
   .worklogs__modal, .worklogs__sheet { max-height: 90vh; padding: var(--space-3); }
 }
