@@ -165,7 +165,7 @@ export default function MediaCarousel({ items }: MediaCarouselProps) {
         )}
 
         <div className="home-carousel__caption" aria-live="polite">
-          <span className="home-carousel__caption-tag">现场影音</span>
+          {/* <span className="home-carousel__caption-tag">现场影音</span> */}
           <span className="home-carousel__caption-text">{media[active]?.alt ?? ''}</span>
         </div>
 

@@ -7,6 +7,7 @@ import QuickIcon from '../components/QuickIcon'
 import TenderTabs from '../components/TenderTabs'
 import heroImage from '../assets/hero.png'
 import { useAuth } from '../context/auth-context'
+import { useTenderPendingCounts } from '../hooks/useTenderPendingCounts'
 import { useCatalogVersion } from '../services/catalogStore'
 import { getTenderOptions } from '../services/tenderOptions'
 import {
@@ -44,6 +45,11 @@ export default function Notices() {
   const catalogVersion = useCatalogVersion()
   void catalogVersion
   const tenderOptions = getTenderOptions()
+  const pendingCounts = useTenderPendingCounts(
+    tenderOptions.map((option) => option.id),
+    'supervisorNotice',
+    demo,
+  )
   const [selectedTenderIdState, setSelectedTenderId] = useState<number | null>(() => tenderOptions[0]?.id ?? null)
   const selectedTenderId = selectedTenderIdState != null
     && tenderOptions.some((option) => option.id === selectedTenderIdState)
@@ -194,7 +200,12 @@ export default function Notices() {
       />
 
       <div className="list-page__scroll">
-        <TenderTabs options={tenderOptions} selectedId={selectedTenderId} onChange={setSelectedTenderId} />
+        <TenderTabs
+          options={tenderOptions}
+          selectedId={selectedTenderId}
+          onChange={setSelectedTenderId}
+          pendingCounts={pendingCounts}
+        />
         {error && <p className="worklogs__error" role="alert">{error}</p>}
         {loading ? (
           <p className="worklogs__loading">加载中…</p>

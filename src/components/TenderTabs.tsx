@@ -4,9 +4,10 @@ type TenderTabsProps = {
   options: TenderOption[]
   selectedId: number | null
   onChange: (id: number) => void
+  pendingCounts?: Record<number, number>
 }
 
-export default function TenderTabs({ options, selectedId, onChange }: TenderTabsProps) {
+export default function TenderTabs({ options, selectedId, onChange, pendingCounts }: TenderTabsProps) {
   if (options.length === 0) return null
 
   return (
@@ -21,7 +22,12 @@ export default function TenderTabs({ options, selectedId, onChange }: TenderTabs
             className={selectedId === option.id ? 'is-active' : ''}
             onClick={() => onChange(option.id)}
           >
-            {option.name}
+            <span>{option.name}</span>
+            {(pendingCounts?.[option.id] ?? 0) > 0 && (
+              <span className="worklogs__tender-count tabular" aria-label={`${pendingCounts?.[option.id]} 条待处理`}>
+                {pendingCounts?.[option.id]}
+              </span>
+            )}
           </button>
         ))}
       </div>

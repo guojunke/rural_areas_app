@@ -11,6 +11,7 @@ import { visibleHomeEntries } from '../constant/homeMenu'
 import { useAuth } from '../context/auth-context'
 import { useHomeData } from '../hooks/useHomeData'
 import { fetchNodeApprovalTodoCount } from '../services/nodeApprovalFlow'
+import { fetchPendingCounts } from '../services/pendingCounts'
 import { getTenderOptions } from '../services/tenderOptions'
 import {
   fetchNoticePendingCount,
@@ -85,25 +86,34 @@ export default function Home() {
   useEffect(() => {
     let active = true
     const demo = Boolean(user?.demo)
-    void Promise.all([
-      fetchNoticePermissions(demo),
-      fetchPermissions(demo),
-    ]).then(async ([noticePermissions, workLogPermissions]) => {
-      const tenderIds = getTenderOptions().map((option) => option.id)
-      const [noticeCount, constructionCount, supervisionCount, approvalCount] = await Promise.all([
-        fetchNoticePendingCount(demo, noticePermissions, user?.roleId),
-        fetchWorkLogPendingCount(demo, 'construction', workLogPermissions, user?.roleId),
-        fetchWorkLogPendingCount(demo, 'supervision', workLogPermissions, user?.roleId),
-        fetchNodeApprovalTodoCount(demo, user?.roleId, user?.displayName, tenderIds),
-      ])
-      if (active) {
-        setBadgeCounts({
+    const loadCounts = demo
+      ? Promise.all([
+        fetchNoticePermissions(demo),
+        fetchPermissions(demo),
+      ]).then(async ([noticePermissions, workLogPermissions]) => {
+        const tenderIds = getTenderOptions().map((option) => option.id)
+        const [noticeCount, constructionCount, supervisionCount, approvalCount] = await Promise.all([
+          fetchNoticePendingCount(demo, noticePermissions, user?.roleId),
+          fetchWorkLogPendingCount(demo, 'construction', workLogPermissions, user?.roleId),
+          fetchWorkLogPendingCount(demo, 'supervision', workLogPermissions, user?.roleId),
+          fetchNodeApprovalTodoCount(demo, user?.roleId, user?.displayName, tenderIds),
+        ])
+        return {
           approvals: approvalCount,
           notices: noticeCount,
           constructionLog: constructionCount,
           supervisionLog: supervisionCount,
-        })
-      }
+        }
+      })
+      : fetchPendingCounts().then((counts) => ({
+        approvals: counts.nodeApproval,
+        notices: counts.supervisorNotice,
+        constructionLog: counts.constructionLog,
+        supervisionLog: counts.supervisionLog,
+      }))
+
+    void loadCounts.then((counts) => {
+      if (active) setBadgeCounts(counts)
     }).catch(() => {
       if (active) {
         setBadgeCounts({

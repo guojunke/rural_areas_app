@@ -4,6 +4,7 @@ import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
 import TenderTabs from '../components/TenderTabs'
 import { useAuth } from '../context/auth-context'
+import { useTenderPendingCounts } from '../hooks/useTenderPendingCounts'
 import {
   NODE_APPROVAL_STATUS_LABELS,
   listAllNodeApprovals,
@@ -39,6 +40,11 @@ export default function Approvals() {
   const demo = Boolean(user?.demo)
   const roleId = roleIdOf(user)
   const tenderOptions = getTenderOptions()
+  const pendingCounts = useTenderPendingCounts(
+    tenderOptions.map((option) => option.id),
+    'nodeApproval',
+    demo,
+  )
   const [selectedTenderIdState, setSelectedTenderId] = useState<number | null>(() => tenderOptions[0]?.id ?? null)
   const selectedTenderId = selectedTenderIdState != null
     && tenderOptions.some((option) => option.id === selectedTenderIdState)
@@ -81,7 +87,12 @@ export default function Approvals() {
       <PageHeader title="关键节点审批" eyebrow="审批管理" crumbs={[{ label: '关键节点审批' }]} hideHeading />
 
       <div className="list-page__scroll">
-        <TenderTabs options={tenderOptions} selectedId={selectedTenderId} onChange={setSelectedTenderId} />
+        <TenderTabs
+          options={tenderOptions}
+          selectedId={selectedTenderId}
+          onChange={setSelectedTenderId}
+          pendingCounts={pendingCounts}
+        />
         {error && <p className="worklogs__error" role="alert">{error}</p>}
 
         {loading ? (
