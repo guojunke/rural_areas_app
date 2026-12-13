@@ -15,7 +15,8 @@ SSH_HOST="${SSH_HOST:-8.153.180.201}"
 SSH_USER="${SSH_USER:-root}"
 SSH_PORT="${SSH_PORT:-22}"
 REMOTE_ROOT="${REMOTE_ROOT:-/var/www/rural-areas}"
-SITE_URL="${SITE_URL:-http://8.153.180.201:8081}"
+SITE_URL="${SITE_URL:-https://bynync.top/app}"
+SITE_URL="${SITE_URL%/}"
 KEEP_BACKUPS="${KEEP_BACKUPS:-5}"
 # ==========================================
 
@@ -128,13 +129,15 @@ ok "切换完成"
 # 清理旧备份，保留最近 N 个
 $SSH_CMD "ls -1d ${REMOTE_ROOT}/front.bak.* 2>/dev/null | sort -r | tail -n +$((KEEP_BACKUPS+1)) | xargs -r rm -rf" || true
 
+# 从服务器本机发起验证：本机网络未必能直连域名（代理/证书问题会误报），
+# 服务器上的 nginx 与公网入口一致，能真实反映发布结果。
 log "验证公网访问..."
-for path in "" "projects" "engineering/2" "standards"; do
-  code=$(curl -s -m 15 -o /dev/null -w "%{http_code}" "${SITE_URL}/${path}")
+for path in "" "/projects" "/engineering/2" "/standards" "/favicon.svg"; do
+  code=$($SSH_CMD "curl -sL -m 15 -o /dev/null -w '%{http_code}' '${SITE_URL}${path}'" | tr -d '\r')
   if [ "$code" = "200" ]; then
-    ok "/${path} -> 200"
+    ok "${path:-/(首页)} -> 200"
   else
-    err "/${path} -> ${code}"
+    err "${path:-/(首页)} -> ${code}"
     err "发布后验证失败，建议执行 ./deploy.sh --rollback"
     exit 1
   fi

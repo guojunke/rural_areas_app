@@ -57,6 +57,9 @@ export default defineConfig(({ mode }) => {
   const target = rawTarget.replace(/\/api$/, '').replace(/\/+$/, '')
 
   return {
+    // 生产部署在域名子路径 /app/ 下；开发仍从根路径访问，便于本地联调。
+    // 路由 basename 直接读 BASE_URL，构建产物与 dev 的基址始终一致。
+    base: mode === 'production' ? '/app/' : '/',
     server: {
       host: '0.0.0.0',   // 或 true
       port: 5173,

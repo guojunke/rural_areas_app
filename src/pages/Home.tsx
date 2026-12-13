@@ -10,7 +10,8 @@ import { SECTION_MODE, SECTION_TARGET_TENDER_ID } from '../constant/business'
 import { visibleHomeEntries } from '../constant/homeMenu'
 import { useAuth } from '../context/auth-context'
 import { useHomeData } from '../hooks/useHomeData'
-import { countNodeApprovals } from '../services/nodeApprovals'
+import { fetchNodeApprovalTodoCount } from '../services/nodeApprovalFlow'
+import { getTenderOptions } from '../services/tenderOptions'
 import {
   fetchNoticePendingCount,
   fetchNoticePermissions,
@@ -72,7 +73,6 @@ export default function Home() {
   const { user } = useAuth()
   // 目录数据到位时只重渲染本页，不重挂载子树（地图与入场动画保持连续）
   const catalogVersion = useCatalogVersion()
-  void catalogVersion
   const homeData = useHomeData()
   const [badgeCounts, setBadgeCounts] = useState({
     approvals: 0,
@@ -89,14 +89,16 @@ export default function Home() {
       fetchNoticePermissions(demo),
       fetchPermissions(demo),
     ]).then(async ([noticePermissions, workLogPermissions]) => {
-      const [noticeCount, constructionCount, supervisionCount] = await Promise.all([
+      const tenderIds = getTenderOptions().map((option) => option.id)
+      const [noticeCount, constructionCount, supervisionCount, approvalCount] = await Promise.all([
         fetchNoticePendingCount(demo, noticePermissions, user?.roleId),
         fetchWorkLogPendingCount(demo, 'construction', workLogPermissions, user?.roleId),
         fetchWorkLogPendingCount(demo, 'supervision', workLogPermissions, user?.roleId),
+        fetchNodeApprovalTodoCount(demo, user?.roleId, user?.displayName, tenderIds),
       ])
       if (active) {
         setBadgeCounts({
-          approvals: countNodeApprovals().pending,
+          approvals: approvalCount,
           notices: noticeCount,
           constructionLog: constructionCount,
           supervisionLog: supervisionCount,
@@ -105,7 +107,7 @@ export default function Home() {
     }).catch(() => {
       if (active) {
         setBadgeCounts({
-          approvals: countNodeApprovals().pending,
+          approvals: 0,
           notices: 0,
           constructionLog: 0,
           supervisionLog: 0,
@@ -115,7 +117,7 @@ export default function Home() {
     return () => {
       active = false
     }
-  }, [user?.account, user?.demo, user?.id, user?.roleId])
+  }, [catalogVersion, user?.account, user?.demo, user?.displayName, user?.id, user?.roleId])
   /** 对应模块接口取不到时才标注演示数据，成功时保持原有文案 */
   const progressNote = homeData.attempted && homeData.progress === null ? ' · 演示数据' : ''
   const mapNote = homeData.attempted && homeData.positions === null ? ' · 演示数据' : ''

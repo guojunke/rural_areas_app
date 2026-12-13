@@ -10,7 +10,7 @@ import ScrollToTop from './ScrollToTop'
 import CatalogProvider from '../context/CatalogProvider'
 import {
   Search, Knowledge, Projects, ProjectDetail,   Tenders, TenderDetail, TenderEngineering,
-  Engineering, EngineeringDetail, Documents, DocumentDetail, WorkLogs, WorkLogDetail, Approvals, Notices, NoticeDetail,
+  Engineering, EngineeringDetail, Documents, DocumentDetail, WorkLogs, WorkLogDetail, Approvals, ApprovalDetail, Notices, NoticeDetail,
 } from './lazyPages'
 
 function withSuspense(element: ReactNode) {
@@ -45,6 +45,7 @@ export const routes: RouteObject[] = [
       { path: '/work-logs/supervision', element: withSuspense(<WorkLogs key="supervision" kind="supervision" />) },
       { path: '/work-logs/detail/:kind/:id', element: withSuspense(<WorkLogDetail />) },
       { path: '/approvals', element: withSuspense(<Approvals />) },
+      { path: '/approvals/detail/:engineeringId/:nodeKey', element: withSuspense(<ApprovalDetail />) },
       { path: '/notices', element: withSuspense(<Notices />) },
       { path: '/notices/detail/:id', element: withSuspense(<NoticeDetail />) },
       { path: '*', element: <NotFound /> },
@@ -52,4 +53,8 @@ export const routes: RouteObject[] = [
   },
 ]
 
-export const router = createBrowserRouter(routes)
+// 生产构建 base=/app/，开发 base=/；路由统一跟随 Vite 的 BASE_URL，
+// 否则 /app/standards 这类深链接刷新会落到 NotFound 或跳出子路径。
+const basename = import.meta.env.BASE_URL.replace(/\/+$/, '') || '/'
+
+export const router = createBrowserRouter(routes, { basename })

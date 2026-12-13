@@ -6,13 +6,13 @@ import EmptyState from '../components/EmptyState'
 import FieldGrid from '../components/FieldGrid'
 import DetailTabs, { type DetailTab } from '../components/DetailTabs'
 import EngineeringProgress from '../components/EngineeringProgress'
-import ProgressFlow from '../components/ProgressFlow'
+import NodeApprovalFlow from '../components/NodeApprovalFlow'
 import QuickIcon from '../components/QuickIcon'
 import LocationMap, { type MapPoint } from '../components/LocationMap'
 import EngineeringPhotos from '../components/EngineeringPhotos'
 import { useAuth } from '../context/auth-context'
 import { DB_DATA, alive, byField } from '../constant/rural_areas-data'
-import { ENGINEERING_TYPE_LABELS, MOCK_FLOW_STAGE_INDEX, engineeringTypeLabel } from '../constant/business'
+import { ENGINEERING_TYPE_LABELS, engineeringTypeLabel } from '../constant/business'
 import { amapNavigationUrl, getCurrentPosition } from '../services/amap'
 import { engineeringPosition, saveEngineeringPosition, type GeoPosition } from '../services/position'
 import { IMAGE_KIND_LABELS } from '../services/engineeringImages'
@@ -323,8 +323,14 @@ export default function EngineeringDetail() {
     { id: 'progress', label: '施工进度', content: <EngineeringProgress engineeringId={engineering.id} /> },
     {
       id: 'flow',
-      label: '审批流程',
-      content: <ProgressFlow current={MOCK_FLOW_STAGE_INDEX} />,
+      label: '节点报验',
+      content: (
+        <NodeApprovalFlow
+          engineeringId={engineering.id}
+          tenderId={engineering.tender_id}
+          tenderName={alive(DB_DATA.tender).find((row) => row.id === engineering.tender_id)?.tender_name ?? '未设置标段'}
+        />
+      ),
     },
     {
       id: 'resources',

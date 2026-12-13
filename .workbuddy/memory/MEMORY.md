@@ -10,6 +10,12 @@
 - **CORS**：后端白名单不含 localhost；`vite.config.ts` 代理已剥离 `Origin`/`Referer`，勿删。
 - 登录态 `biyang.auth.session.v1`，`RequireAuth` 守卫；401 清态跳登录；真实账号需 `/api/user/create`。
 
+## 域名 /app 子路径部署（2026-12-13，勿回退）
+- 对外入口 `https://bynync.top/app`（无斜杠 301 到 `/app/`）；nginx `/app/` 反代 8081，`/api`、`/file` 在域名根路径反代 8080。生产 `VITE_API_BASE_URL` 必须留空，勿写 `/app/api`。
+- `vite.config.ts` 生产 `base:'/app/'`、dev `base:'/'`；router 的 `basename` 取 `import.meta.env.BASE_URL` 去尾斜杠；`index.html` favicon 用 `%BASE_URL%`。dev 仍访问根路径，构建产物/preview 访问 `/app/`。
+- `deploy.sh` 默认 SITE_URL 为域名地址，验证从服务器本机 curl（本机代理会对域名 TLS 握手误报 000），覆盖首页/深链接/favicon；发布前自动备份，回滚 `./deploy.sh --rollback`。
+- 浏览器验证脚本 `/tmp/biyang-app-base-verify.mjs`、`/tmp/biyang-login-path-verify.mjs`：CDP 需 `--no-proxy-server` + `--host-resolver-rules=MAP bynync.top 8.153.180.201`。
+
 ## 线上字段契约（2026-12-06 实测，优先于本地文档）
 - 线上 8082 ≠ 本地 rural_areas / docs/api-contract.md：角色 `{1:超管,2:业主,3:施工单位,4:监理}`；`listVideoData.type` 是「是否app显示」`"是"/"否"`。接接口前先实测线上字段。
 - 坐标：`projectTypeList` 的 `dimension`=经度、`longitude`=纬度（PC `AMap.LngLat` 确认）；`position.ts` 旧 mock 注释写反了。
