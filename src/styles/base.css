@@ -11,6 +11,9 @@ html {
      clip 不创建滚动容器，不影响 sticky 头部（hidden 会破坏 sticky）。 */
   overflow-x: clip;
   scroll-behavior: smooth;
+  /* 旧版 Android WebView 会擅自放大“过小”的文字，导致四列宫格标签互相重叠。 */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {

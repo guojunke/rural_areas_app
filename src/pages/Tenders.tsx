@@ -2,10 +2,11 @@ import { Link, useSearchParams } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
 import QuickIcon from '../components/QuickIcon'
+import SubContentList, { type SubItem } from '../components/SubContentList'
 import { DB_DATA, alive } from '../constant/rural_areas-data'
 import { ENGINEERING_TYPE_LABELS, engineeringTypeIcon, engineeringTypeLabel } from '../constant/business'
 import { tenderProgress } from '../services/progress'
-import { tenderEngineeringPath } from '../router/paths'
+import { engineeringDetailPath, tenderEngineeringPath } from '../router/paths'
 import './ListPage.css'
 
 export default function Tenders() {
@@ -18,12 +19,21 @@ export default function Tenders() {
   const tenders = type
     ? allTenders.filter((tender) => engineering.some((row) => row.tender_id === tender.id && row.type === type))
     : allTenders
-
-  const projectName = (projectId: number) => alive(DB_DATA.project).find((row) => row.id === projectId)?.project_name ?? '未关联项目区'
+  const engineeringItems: SubItem[] = engineering
+    .filter((row) => !type || row.type === type)
+    .map((row) => ({
+      key: `engineering-${row.id}`,
+      title: row.name,
+      subtitle: `${engineeringTypeLabel(row.type)} · ${row.standards ?? '规格未填'}`,
+      meta: row.contract_price != null ? `${row.contract_price.toFixed(2)} 元` : undefined,
+      to: engineeringDetailPath(row.id, row.tender_id, type || undefined),
+      icon: 'road',
+    }))
 
   return (
     <main className="shell list-page">
       <PageHeader
+        hideHeading={true}
         title={type ? `${typeLabel}工程标段进度` : '标段总览'}
         eyebrow={type ? '整体进度' : '常用服务'}
         crumbs={type
@@ -41,13 +51,16 @@ export default function Tenders() {
           icon={type ? engineeringTypeIcon(type) : 'section'}
         />
       ) : (
-        <ul className="list-page__cards">
+        <ul className="list-page__cards" style={{ marginTop: '0.5rem' }}>
           {tenders.map((tender) => {
             const matched = engineering.filter((row) => row.tender_id === tender.id && (!type || row.type === type))
             const progress = tenderProgress(tender.id, type || undefined)
             return (
               <li key={tender.id}>
-                <Link to={tenderEngineeringPath(tender.id, type || undefined)} className="list-card panel">
+                <Link
+                  to={type ? tenderEngineeringPath(tender.id, type) : `/tenders/${tender.id}`}
+                  className="list-card panel"
+                >
                   <span className="list-card__icon">
                     <QuickIcon name={type ? engineeringTypeIcon(type) : 'section'} />
                   </span>
@@ -55,9 +68,9 @@ export default function Tenders() {
                     <span className="list-card__title">
                       {tender.tender_name}{type ? ` · ${typeLabel}工程` : ''}
                     </span>
-                    <span className="list-card__desc">
+                    {/* <span className="list-card__desc">
                       {projectName(tender.project_id)} · {type ? `${typeLabel}工程总进度` : '全部工程总进度'}
-                    </span>
+                    </span> */}
                     <span className="eng-card__progress">
                       <span className="eng-card__track">
                         <span className="eng-card__fill" style={{ width: `${progress}%` }} />
@@ -77,6 +90,11 @@ export default function Tenders() {
           })}
         </ul>
       )}
+      <SubContentList
+        title="工程量汇总"
+        items={engineeringItems}
+        emptyText={type ? `暂无${typeLabel}工程量` : '暂无工程量'}
+      />
     </main>
   )
 }

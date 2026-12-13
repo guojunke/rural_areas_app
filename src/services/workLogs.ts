@@ -4,6 +4,7 @@
  * 真实登录走后端 /api/worklog；演示登录沿用 localStorage，保证无后端时页面可预览。
  */
 import { apiFileUrl, apiGet, apiPost, apiUpload } from './apiClient'
+import { readAuthUser } from './auth'
 import { compressImage, MAX_IMAGE_SIZE } from './imageFiles'
 
 export type LogKind = 'construction' | 'supervision'
@@ -119,6 +120,17 @@ type LegacyLog = {
   reviewedAt: string
 }
 
+function demoRoleId(): number {
+  const user = readAuthUser()
+  if (!user) return 1
+  if (typeof user.roleId === 'number') return user.roleId
+  const label = `${user.displayName ?? ''}${user.account ?? ''}`
+  if (label.includes('监理')) return 4
+  if (label.includes('施工')) return 3
+  if (label.includes('业主')) return 2
+  return 1
+}
+
 /** 判断上报权限。 */
 export function canSubmit(permissions: WorkLogPermissions, kind: LogKind): boolean {
   return permissions.canSubmit.includes(kind)
@@ -150,7 +162,13 @@ export function validateImages(files: File[], currentCount: number): string {
 
 /** 取权限。 */
 export async function fetchPermissions(demo: boolean): Promise<WorkLogPermissions> {
-  if (demo) return { canSubmit: ['construction', 'supervision'], canReview: ['construction', 'supervision'] }
+  if (demo) {
+    const roleId = demoRoleId()
+    return {
+      canSubmit: roleId === 3 ? ['construction'] : roleId === 4 ? ['supervision'] : [],
+      canReview: roleId === 2 ? ['supervision'] : roleId === 4 ? ['construction'] : [],
+    }
+  }
   return apiGet<WorkLogPermissions>('/api/worklog/permissions')
 }
 
@@ -160,9 +178,16 @@ function sortByLatest<T extends { serialNo: number; submitTime: string }>(rows: 
 }
 
 /** 取全部日志（不分页）：逐页读完服务端数据，演示登录直接返回本地全量。 */
-export async function listAllWorkLogs(demo: boolean, kind: LogKind): Promise<WorkLogPage> {
+export async function listAllWorkLogs(
+  demo: boolean,
+  kind: LogKind,
+  roleId?: number,
+): Promise<WorkLogPage> {
+  const role = roleId ?? (demo ? demoRoleId() : undefined)
   if (demo) {
-    const rows = sortByLatest(readLocal(kind)).map(toItem)
+    const rows = sortByLatest(readLocal(kind)
+      .filter((row) => !(role === 2 && kind === 'construction' && row.status !== 'approved')))
+      .map(toItem)
     return { dataList: rows, total: rows.length }
   }
 
@@ -183,7 +208,8 @@ export async function listAllWorkLogs(demo: boolean, kind: LogKind): Promise<Wor
     pageNum += 1
   }
 
-  return { dataList: sortByLatest(dataList), total: dataList.length }
+  const visible = dataList.filter((row) => !(role === 2 && kind === 'construction' && row.status !== 'approved'))
+  return { dataList: sortByLatest(visible), total: visible.length }
 }
 
 /** 取日志列表（分页，兼容按状态筛选的调用方）。 */
@@ -222,6 +248,47 @@ export async function listReviewWorkLogs(
   return apiGet<WorkLogPage>('/api/worklog/reviewList', { kind, pageNum, pageSize })
 }
 
+/** 当前账号的待办日志数量：审核角色取待我审核列表，上报角色取被驳回日志列表。 */
+export async function fetchWorkLogPendingCount(
+  demo: boolean,
+  kind: LogKind,
+  permissions: WorkLogPermissions,
+  roleId?: number,
+): Promise<number> {
+  try {
+    const role = roleId ?? (demo ? demoRoleId() : undefined)
+    if (role === 2 && kind === 'construction') return 0
+    if (role === 2 && kind === 'supervision') {
+      const page = await listReviewWorkLogs(demo, kind, 1, 200)
+      return page.total
+    }
+    if (role === 4 && kind === 'construction') {
+      const page = await listReviewWorkLogs(demo, kind, 1, 200)
+      return page.total
+    }
+    if (role === 3 && kind === 'construction') {
+      const page = await listWorkLogs(demo, kind, 'rejected', 1, 200)
+      return page.total
+    }
+    if (role === 4 && kind === 'supervision') {
+      const page = await listWorkLogs(demo, kind, 'rejected', 1, 200)
+      return page.total
+    }
+    if (role !== undefined) return 0
+    if (canReview(permissions, kind)) {
+      const page = await listReviewWorkLogs(demo, kind, 1, 200)
+      return page.total
+    }
+    if (canSubmit(permissions, kind)) {
+      const page = await listWorkLogs(demo, kind, 'rejected', 1, 200)
+      return page.total
+    }
+    return 0
+  } catch {
+    return 0
+  }
+}
+
 /** 取日志详情。 */
 export async function fetchWorkLogDetail(demo: boolean, id: WorkLogId): Promise<WorkLogDetail> {
   if (demo) {
@@ -243,6 +310,10 @@ export async function fetchWorkLogDetail(demo: boolean, id: WorkLogId): Promise<
 /** 上报日志。 */
 export async function submitWorkLog(demo: boolean, kind: LogKind, draft: WorkLogDraft): Promise<WorkLogId> {
   if (demo) {
+    const roleId = demoRoleId()
+    const allowed = (kind === 'construction' && roleId === 3)
+      || (kind === 'supervision' && roleId === 4)
+    if (!allowed) throw new Error('当前角色无权上报该日志')
     const serialNo = readLocal(kind).reduce((max, row) => Math.max(max, row.serialNo), 0) + 1
     const timestamp = now()
     const local: LocalLog = {
@@ -257,7 +328,7 @@ export async function submitWorkLog(demo: boolean, kind: LogKind, draft: WorkLog
     writeLocal([local, ...readAll()])
     return local.id
   }
-  const data = await apiUpload<{ id: number }>('/api/worklog/submit', await buildForm(draft))
+  const data = await apiUpload<{ id: number }>('/api/worklog/submit', await buildForm(draft, kind))
   return data.id
 }
 
@@ -268,8 +339,12 @@ export async function resubmitWorkLog(
   draft: WorkLogDraft,
 ): Promise<WorkLogId> {
   if (demo) {
+    const roleId = demoRoleId()
     const rows = readAll()
     const row = rows.find((item) => item.id === String(id))
+    const allowed = (row?.kind === 'construction' && roleId === 3)
+      || (row?.kind === 'supervision' && roleId === 4)
+    if (!allowed) throw new Error('当前角色无权重新上报该日志')
     if (!row || row.status !== 'rejected') throw new Error('日志状态不允许重新上报')
     const timestamp = now()
     const round = row.entries.reduce((max, entry) => Math.max(max, entry.round), 0) + 1
@@ -293,8 +368,12 @@ export async function reviewWorkLog(
   comment: string,
 ): Promise<void> {
   if (demo) {
+    const roleId = demoRoleId()
     const rows = readAll()
     const row = rows.find((item) => item.id === String(id))
+    const allowed = (row?.kind === 'construction' && roleId === 4)
+      || (row?.kind === 'supervision' && roleId === 2)
+    if (!allowed) throw new Error('当前角色无权审核该日志')
     if (!row || row.status !== 'pending') throw new Error('日志状态不允许审核')
     if (decision === 'reject' && !comment.trim()) throw new Error('驳回必须填写操作意见')
     const current = row.entries[row.entries.length - 1]
@@ -310,8 +389,9 @@ export async function reviewWorkLog(
 }
 
 /** 表单图片统一转成真实文件：新选的是 data URL，历史图片要先从服务器取回字节。 */
-async function buildForm(draft: WorkLogDraft): Promise<FormData> {
+async function buildForm(draft: WorkLogDraft, kind?: LogKind): Promise<FormData> {
   const form = new FormData()
+  if (kind) form.append('kind', kind)
   form.append('content', draft.content)
   for (const [index, image] of draft.images.entries()) {
     const name = image.name || image.fileName || `日志图片_${index + 1}.jpg`

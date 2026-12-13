@@ -22,6 +22,7 @@ import { DB_DATA, type ProjectTypeRow } from '../constant/rural_areas-data'
 import { apiToken, apiUpload } from './apiClient'
 import { getCatalogMeta, requestCatalogRefresh } from './catalogStore'
 import { MAX_IMAGE_SIZE } from './imageFiles'
+import { readSession } from './session'
 
 /** 工程量图片来源分类，与后端字段一一对应 */
 export type ImageKind = 'environment' | 'drawing' | 'icon'
@@ -53,9 +54,7 @@ export type EngineeringUploadResult = {
   message: string
 }
 
-const MAX_IMAGE_COUNT = 9
-
-export const ENGINEERING_IMAGE_LIMITS = { maxSize: MAX_IMAGE_SIZE, maxCount: MAX_IMAGE_COUNT }
+export const ENGINEERING_IMAGE_LIMITS = { maxSize: MAX_IMAGE_SIZE }
 
 /**
  * 上传结果的一次性提示。刷新目录会重挂载路由子树，组件内的 useState 会丢失，
@@ -78,7 +77,11 @@ export function serverImagesAvailable(): boolean {
 
 /** 上传图片需要真实登录态（后端按 token 做数据范围校验） */
 export function imageUploadEnabled(): boolean {
-  return Boolean(apiToken()) && serverImagesAvailable()
+  if (!apiToken() || !serverImagesAvailable()) return false
+  const user = readSession()?.user
+  if (!user) return false
+  if (typeof user.roleId === 'number') return user.roleId === 3
+  return user.roleName === '施工单位'
 }
 
 /**
@@ -113,27 +116,22 @@ export async function uploadEngineeringImages(
   files: File[],
   category: UploadCategory,
 ): Promise<EngineeringUploadResult> {
-  if (!imageUploadEnabled()) throw new Error('请先登录后再上传工程图片')
-
-  const room = MAX_IMAGE_COUNT - listEngineeringImages(row).length
-  if (room <= 0) throw new Error(`最多上传 ${MAX_IMAGE_COUNT} 张图片`)
+  if (!imageUploadEnabled()) throw new Error('只有施工单位角色可以上传工程图片')
 
   const images = files.filter((file) => file.type.startsWith('image/'))
   if (images.length === 0) throw new Error('请选择图片文件')
   const oversized = images.find((file) => file.size > MAX_IMAGE_SIZE)
   if (oversized) throw new Error('单张图片不能超过 10 MB')
-  const accepted = images.slice(0, room)
 
   // 后端契约（线上 PC 端实测）：multipart 重复 files + proTypeId + category
   const form = new FormData()
-  accepted.forEach((file) => form.append('files', file))
+  images.forEach((file) => form.append('files', file))
   form.append('proTypeId', String(row.id))
   form.append('category', category)
   await apiUpload('/api/projectType/uploadImages', form)
 
-  const overflow = images.length > room ? `，已达 ${MAX_IMAGE_COUNT} 张上限，仅上传 ${room} 张` : ''
   const label = UPLOAD_CATEGORY_LABELS[category]
-  const message = `已上传 ${accepted.length} 张「${label}」到服务器，正在刷新${overflow}`
+  const message = `已上传 ${images.length} 张「${label}」到服务器，正在刷新`
   pendingNotice = message
   requestCatalogRefresh()
   return { message }

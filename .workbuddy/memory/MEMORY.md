@@ -30,7 +30,7 @@
 - **触底加载**：用 `scroll` 事件 + 哨兵 `getBoundingClientRect()`，不能用 `IntersectionObserver`（哨兵首屏在 rootMargin 内时初始回调被滚动守卫挡掉且不再回调）；搜索/分类切换要 `scrollTo(0,0)` 并把 `lastLoadScrollRef` 归 0。
 - **文件名**：列表主名称显示真实附件名 `fileNameList[0]`（`KnowledgeDocument.realName`），后端 `fileName` 是业务标题（`.file-lib__origin`）；搜索/全局搜索按真实名匹配。预览提示/字段值/大标题/下载按钮统一单行省略号，完整名放 `title`；下载按钮固定「↓ 下载文件」不拼文件名。`FieldGrid` 支持 `className`、`PageHeader` 支持 `titleClassName`。
 - **查看器（23:10 优化，勿回退）**：`DocumentViewer.tsx` PDF 保持 `pdfjs-dist` worker 逐页 canvas（翻页/页码/缩放/新窗口/下载 + 「⤢ 全屏」）；**图片复用 `MediaLightbox`**（内嵌 contain 预览 + 点击全屏看图：双指缩放/拖拽/下载），不再用 ± 缩放；其他格式只提示下载。全屏由 `.document-preview.is-immersive` CSS fixed 实现，**同一实例不重载 PDF**，Esc/工具条退出并锁 body 滚动（612→900px）。`MediaItem.fileName` + `downloadImage(url, fileName?)` 解决 `/file/download?fileName=` 无法推断文件名。切附件 `key={attachment.url}`。pdfjs v6：`page.render` 传 `canvas`、`getDocument({url})` 传对象；canvas CSS 不能 `max-width:100%`。移动端隐藏 `.doc-viewer__fit`/`__window`。勿再引用 `.file-preview__*`。
-- **详情页布局（查看优先）**：PageHeader → 附件切换 → 预览区（桌面 `min(78vh,900px)` / 移动 `74dvh`）→ 操作按钮 → FieldGrid；实测桌面 top 472→217、首屏可见 428→683px，移动 551→217、293→626px。预览区不要用 grid 按内容算行高（曾致 aspect-ratio 溢出、按钮盖字），用 flex 列 + 子项 `flex:none`。下载全程「下载中」+ toast。
+- **详情页布局（查看优先）**：PageHeader → 附件切换 → 预览区（桌面 `min(78vh,900px)` / 移动 `74vh`，2026-12-12 起不用 dvh）→ 操作按钮 → FieldGrid；实测桌面 top 472→217、首屏可见 428→683px，移动 551→217、293→626px。预览区不要用 grid 按内容算行高（曾致 aspect-ratio 溢出、按钮盖字），用 flex 列 + 子项 `flex:none`。下载全程「下载中」+ toast。
 - **不可查看格式占位（23:35 优化，勿回退）**：`DocumentViewer` 的 `other` 分支用自有 `.doc-viewer__placeholder*`（不再挂 `.document-preview__mock`），flex 列居中；长文件名 `min-width:0` + `overflow-wrap:anywhere` 换行，说明按两个 `nowrap` 分句 + `<wbr>` 语义折行（别把「查看」拆开）。`DocumentDetail` 对「不可查看 / 无附件」加 `section.is-placeholder`，把 `.document-preview__viewer`/`__mock` 的固定视口高度改为 `height:auto; min-height:0` + `padding: clamp(28px,6vh,52px)`；桌面卡片 702→265px、移动 624→305px。PDF/图片仍保持固定视口高度，回归勿误加 `is-placeholder`。
 - 验证脚本（`/tmp/biyang-*.mjs`）：`knowledge-verify`(19)、`knowledge-split-verify`(17)、`knowledge-fix-verify`(14)、`knowledge-split-live`(线上7)、`viewer-verify`(16)、`viewer-live`(线上4)、`detail-route-verify`(21)、`detail-view-verify`(28)、`detail-view-live`(线上14)、`placeholder-verify`(23)。**断言勿硬编码共享环境业务数据量**；`<img>` 不走 `window.fetch` 桩，桩环境验图片要用 CDP `Fetch.enable`+`fulfillRequest` 拦 `/file/download`；PDF 逐页渲染异步，`waitFor` 要等满页数。
 
@@ -55,3 +55,12 @@
 
 ## 后端进度接口空 type 陷阱
 - MyBatis-Plus `.eq(condition, column, value)` 的 value 先求值：`type.trim()` 即使 condition=false 也 NPE。`ProgressServiceImpl.tenderProgress()` 已先归一 `normalizedType`，`ProgressNullTypeTest` 覆盖。前端 `fetchOverallProgress()` 故意不带 type，该 NPE 让首页进度静默变「暂无进度数据」（`Promise.allSettled` 吞 500），排查首页进度为空先实测此接口。
+
+## 安卓 WebView 适配（2026-12-12，勿回退）
+- `Unexpected Application Error! Iterator is not defined` = pdfjs-dist 6 在模块求值时访问全局 `Iterator.prototype.join`（旧 WebView 无此全局）。**两处垫片缺一不可**：`index.html` module 脚本前的 IIFE（主线程）+ `vite.config.ts` 的 `pdfWorkerIteratorPolyfill()`（构建时给 `pdf.worker.min-*.js` 前置同一垫片，worker 有独立全局；产物已从 `.mjs` 改为 `.js` 以适配 nginx MIME）。该插件必须 `enforce:'post'`，否则 worker 尚未进入 bundle。
+- 安卓 WebView 字体自动放大导致首页四列宫格标签重叠：`base.css` 的 `html` 加 `-webkit-text-size-adjust:100%`；`.info-entry__label` 去掉 `white-space:nowrap`、加 `max-width:100%` + `overflow-wrap:anywhere`。
+- **全站不用 dvh**：低端 WebView 会把 `100dvh` 算成很矮，日志页底部「上报日志」上移到屏幕中部、下方空白。统一 `vh`（ListPage/Login/DocumentDetail/MediaLightbox/ProgressFlow）。
+- 路由级 `errorElement` 指向 `src/router/RouteError.tsx`，替换 React Router 默认英文堆栈页为中文「返回首页/重新加载」兜底；技术细节仅 DEV 控制台输出。
+- 验证：`pnpm build` 通过；构建后断言 `dist/index.html` 含 `root.Iterator`、worker 首行是垫片；Node vm 模拟无原生 `Iterator` 时垫片生效。
+- **viewport meta（2026-12-12）**：安卓壳内不要用 `user-scalable=no` / `maximum-scale=1.0`；部分厂商 WebView 会因此算错 layout viewport，使 `100vh` 只占屏幕一小段。用 `width=device-width, initial-scale=1.0, height=device-height`，缩放交给原生 `setSupportZoom(false)`。
+- **线上 PDF 看不了（2026-12-12）**：本地 dev 正常、服务器 IP 访问失败时，先查 worker MIME 而不是文件接口。线上 `/file/download` 实测返回 `application/pdf` + 真 PDF；但 nginx 把 `.mjs` 当 `application/octet-stream`，pdfjs 的 module worker 被拒。`vite.config.ts` 已用 `assetFileNames` 把 `pdf.worker.min-*.mjs` 输出为 `.js`（线上 `.js` = `application/javascript`），垫片插件正则同步支持 `.js`。新增/升级 pdfjs 时勿把 worker 改回 `.mjs`，除非同步修 nginx mime.types。

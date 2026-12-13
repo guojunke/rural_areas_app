@@ -3,9 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0" /> -->
-    <!-- 禁止缩放 -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <!-- 安卓 WebView 下 user-scalable=no / maximum-scale=1.0 会让部分厂商内核算错 layout viewport，
+         导致 100vh 只占屏幕一小段；缩放交给原生 setSupportZoom(false) 控制。 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, height=device-height" />
     <meta name="description" content="泌阳项目信息服务平台，集中呈现项目、标段、公告与政策规范信息。" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -17,6 +17,15 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- 旧版 Android WebView 没有全局 Iterator；pdfjs-dist 6 在模块求值时直接访问 Iterator.prototype。
+         这里先放一个最小壳，pdfjs 会自行补 join，避免进入详情页之前整页崩掉。 -->
+    <script>
+      (function (root) {
+        if (typeof root.Iterator === 'undefined') {
+          root.Iterator = function Iterator() {};
+        }
+      })(typeof self !== 'undefined' ? self : this);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

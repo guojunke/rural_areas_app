@@ -37,6 +37,7 @@ export default function Notices() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const demo = Boolean(user?.demo)
+  const roleId = user?.roleId
   const [permissions, setPermissions] = useState<NoticePermissions>({
     canIssue: false, canReply: false, canReview: false,
   })
@@ -60,7 +61,7 @@ export default function Notices() {
     setLoading(true)
     setError('')
     try {
-      const data = await listAllNotices(demo)
+      const data = await listAllNotices(demo, roleId)
       setRows(data.dataList)
     } catch (caught) {
       setRows([])
@@ -68,7 +69,7 @@ export default function Notices() {
     } finally {
       setLoading(false)
     }
-  }, [demo])
+  }, [demo, roleId])
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void load() }, 0)

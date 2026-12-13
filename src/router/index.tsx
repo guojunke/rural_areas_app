@@ -5,6 +5,7 @@ import Login from '../pages/Login'
 import NotFound from '../pages/NotFound'
 import PageFallback from './PageFallback'
 import RequireAuth from './RequireAuth'
+import RouteError from './RouteError'
 import CatalogProvider from '../context/CatalogProvider'
 import {
   Search, Knowledge, Projects, ProjectDetail,   Tenders, TenderDetail, TenderEngineering,
@@ -17,8 +18,9 @@ function withSuspense(element: ReactNode) {
 
 /** 应用路由表。登录页之外全部由 RequireAuth 守卫，未登录统一跳登录页。 */
 export const routes: RouteObject[] = [
-  { path: '/login', element: <Login /> },
+  { path: '/login', element: <Login />, errorElement: <RouteError /> },
   {
+    errorElement: <RouteError />,
     element: <CatalogProvider><RequireAuth /></CatalogProvider>,
     children: [
       { path: '/', element: <Home /> },

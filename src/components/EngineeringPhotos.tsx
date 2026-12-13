@@ -5,7 +5,6 @@ import MediaLightbox from './MediaLightbox'
 import type { MediaItem } from './media'
 import type { ProjectTypeRow } from '../constant/rural_areas-data'
 import {
-  ENGINEERING_IMAGE_LIMITS,
   IMAGE_KIND_LABELS,
   UPLOAD_CATEGORY_LABELS,
   consumeImageNotice,
@@ -80,7 +79,6 @@ export default function EngineeringPhotos({ engineering }: { engineering: Projec
     event.currentTarget.closest('.eng-photos__thumb')?.classList.add('is-failed')
   }
 
-  const full = images.length >= ENGINEERING_IMAGE_LIMITS.maxCount
   const canUpload = imageUploadEnabled()
   const hasServer = serverImagesAvailable()
 
@@ -88,21 +86,23 @@ export default function EngineeringPhotos({ engineering }: { engineering: Projec
     <section className="eng-photos" aria-label="工程图片">
       <div className="eng-photos__head">
         <h3>工程图片</h3>
-        <span className="eng-photos__badge tabular">{images.length}/{ENGINEERING_IMAGE_LIMITS.maxCount}</span>
-        <button
-          type="button"
-          className="eng-photos__add"
-          onClick={() => setSheetOpen(true)}
-          disabled={uploading || full || !canUpload}
-        >
-          {uploading ? '正在上传…' : '上传图片'}
-        </button>
+        <span className="eng-photos__badge tabular">{images.length}</span>
+        {canUpload && (
+          <button
+            type="button"
+            className="eng-photos__add"
+            onClick={() => setSheetOpen(true)}
+            disabled={uploading}
+          >
+            {uploading ? '正在上传…' : '上传图片'}
+          </button>
+        )}
       </div>
-      <p className="eng-photos__hint">
+      {/* <p className="eng-photos__hint">
         {hasServer
-          ? '图片来自服务器（现场照片 / 设计图纸 / 定位图标），按工程量自动绑定；上传后立即从服务器刷新，不在本机保存。单张不超过 10 MB，最多 9 张。'
+          ? '图片来自服务器（现场照片 / 设计图纸 / 定位图标），按工程量自动绑定；上传后立即从服务器刷新，不在本机保存。只有施工单位角色可以上传，单张不超过 10 MB。'
           : '登录后查看该工程量在服务器上的图片。'}
-      </p>
+      </p> */}
 
       {images.length === 0 ? (
         <EmptyState

@@ -14,6 +14,7 @@
  */
 import { apiPost, apiToken } from './apiClient'
 import { getCatalogMeta, requestCatalogRefresh } from './catalogStore'
+import { readSession } from './session'
 
 /** 后端 ProgressValueRequest */
 export type ProgressValuePayload = {
@@ -35,9 +36,13 @@ export type ProgressUpdateInput = {
   targetTotal: number
 }
 
-/** 只有真实登录且服务器目录加载成功时才允许更新；演示/回落态一律禁用 */
+/** 只有施工单位真实登录且服务器目录加载成功时才允许更新 */
 export function canEditProgress(): boolean {
-  return Boolean(apiToken()) && getCatalogMeta().mode === 'live'
+  if (!apiToken() || getCatalogMeta().mode !== 'live') return false
+  const user = readSession()?.user
+  if (!user) return false
+  if (typeof user.roleId === 'number') return user.roleId === 3
+  return user.roleName === '施工单位'
 }
 
 /** 校验输入：0-100 的整数，空值或非数字返回错误提示 */
@@ -84,7 +89,7 @@ export function clearProgressNotice(): void {
 
 /** 写入服务器 → 重拉目录由服务器重建；不做任何本机缓存 */
 export async function saveProgressValues(proTypeId: number, updates: ProgressUpdateInput[]): Promise<void> {
-  if (!canEditProgress()) throw new Error('请使用真实账号登录后更新进度')
+  if (!canEditProgress()) throw new Error('只有施工单位角色可以更新施工进度')
 
   const payload = buildProgressPayload(proTypeId, updates)
   if (payload.items.length === 0) throw new Error('没有可保存的进度项')

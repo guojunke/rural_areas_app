@@ -1,6 +1,6 @@
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import babel from '@rolldown/plugin-babel'
-import { defineConfig, loadEnv, type ProxyOptions } from 'vite'
+import { defineConfig, loadEnv, type Plugin, type ProxyOptions } from 'vite'
 
 /**
  * 浏览器即使是同源相对请求也会带 Origin: http://localhost:5173；代理转发后，
@@ -12,6 +12,35 @@ function stripCrossOriginHeaders(proxy: Parameters<NonNullable<ProxyOptions['con
     proxyReq.removeHeader('origin')
     proxyReq.removeHeader('referer')
   })
+}
+
+/**
+ * pdfjs-dist 6 在 pdf.worker 顶部访问 `Iterator.prototype.join`，而旧版 Android WebView
+ * 没有全局 Iterator，模块求值阶段就会抛 ReferenceError。HTML 里的垫片只覆盖主线程，
+ * worker 有独立全局作用域，构建时把同一垫片前置到 worker 产物里。
+ */
+const ITERATOR_POLYFILL = `(function(root){if(typeof root.Iterator==='undefined')root.Iterator=function Iterator(){};})(typeof self!=='undefined'?self:this);\n`
+
+function pdfWorkerIteratorPolyfill(): Plugin {
+  return {
+    name: 'pdf-worker-iterator-polyfill',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      for (const file of Object.values(bundle)) {
+        // 线上 nginx 默认不认 .mjs 的 JS MIME，构建时会把 worker 改名为 .js，这里两种都要认。
+        if (!/pdf\.worker.*\.(mjs|js)$/.test(file.fileName)) continue
+        if (file.type === 'asset') {
+          const source = typeof file.source === 'string'
+            ? file.source
+            : new TextDecoder().decode(file.source)
+          file.source = ITERATOR_POLYFILL + source
+        } else if (file.type === 'chunk') {
+          file.code = ITERATOR_POLYFILL + file.code
+        }
+      }
+    },
+  }
 }
 
 // 后端 rural_areas：server.port=8080、context-path=/，业务接口统一 /api 前缀，
@@ -38,7 +67,23 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       react(),
-      babel({ presets: [reactCompilerPreset()] })
+      babel({ presets: [reactCompilerPreset()] }),
+      pdfWorkerIteratorPolyfill(),
     ],
+    build: {
+      rollupOptions: {
+        output: {
+          // 部分 nginx 的 mime.types 没有 .mjs，会按 application/octet-stream 返回，
+          // 导致 pdfjs 的 module worker 被浏览器拒绝（本地 vite dev 正常，线上失效）。
+          // pdfjs worker 是自包含 bundle（无 import/export），输出成 .js 即可，MIME 为 application/javascript。
+          assetFileNames: (assetInfo) => {
+            if (/pdf\.worker.*\.mjs$/.test(assetInfo.name ?? '')) {
+              return 'assets/pdf.worker.min-[hash].js'
+            }
+            return 'assets/[name]-[hash][extname]'
+          },
+        },
+      },
+    },
   }
 })

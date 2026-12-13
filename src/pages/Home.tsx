@@ -11,7 +11,14 @@ import { visibleHomeEntries } from '../constant/homeMenu'
 import { useAuth } from '../context/auth-context'
 import { useHomeData } from '../hooks/useHomeData'
 import { countNodeApprovals } from '../services/nodeApprovals'
-import { fetchNoticeCounts, type NoticeCounts } from '../services/supervisorNotices'
+import {
+  fetchNoticePendingCount,
+  fetchNoticePermissions,
+} from '../services/supervisorNotices'
+import {
+  fetchPermissions,
+  fetchWorkLogPendingCount,
+} from '../services/workLogs'
 import { useCatalogVersion } from '../services/catalogStore'
 import './Home.css'
 
@@ -24,7 +31,7 @@ type InfoEntry = {
   icon: string
   to: string
   /** 待办角标的数据来源，审批与通知单共用一套渲染 */
-  badgeKey?: 'approvals' | 'notices'
+  badgeKey?: 'approvals' | 'notices' | 'constructionLog' | 'supervisionLog'
 }
 
 // 常用服务入口：标段入口按模式切换（总览 / 指定标段详情）；文件类入口已移至知识库
@@ -36,16 +43,17 @@ const infoEntries: InfoEntry[] = [
     icon: 'section',
     to: SECTION_MODE === 'single' ? `/tenders/${SECTION_TARGET_TENDER_ID}` : '/tenders',
   },
-  { key: 'construction-log', label: '施工日志', icon: 'construction-log', to: '/work-logs/construction' },
-  { key: 'supervision-log', label: '监理日志', icon: 'supervision-log', to: '/work-logs/supervision' },
+  { key: 'construction-log', label: '施工日志', icon: 'construction-log', to: '/work-logs/construction', badgeKey: 'constructionLog' },
+  { key: 'supervision-log', label: '监理日志', icon: 'supervision-log', to: '/work-logs/supervision', badgeKey: 'supervisionLog' },
   { key: 'approval', label: '关键节点审批', shortLabel: '节点审批', ariaLabel: '监理施工关键节点审批', icon: 'approval', to: '/approvals', badgeKey: 'approvals' },
   { key: 'notice', label: '监理通知单', ariaLabel: '监理通知单', icon: 'notice-order', to: '/notices', badgeKey: 'notices' },
 ]
 
-const BADGE_LABELS = { approvals: '待审批', notices: '待处理' }
-
-const EMPTY_NOTICE_COUNTS: NoticeCounts = {
-  all: 0, pending: 0, replied: 0, approved: 0, rejected: 0, todo: 0,
+const BADGE_LABELS = {
+  approvals: '待审批',
+  notices: '待审核',
+  constructionLog: '待审核',
+  supervisionLog: '待审核',
 }
 
 /**
@@ -66,23 +74,48 @@ export default function Home() {
   const catalogVersion = useCatalogVersion()
   void catalogVersion
   const homeData = useHomeData()
-  const [noticeCounts, setNoticeCounts] = useState<NoticeCounts>(EMPTY_NOTICE_COUNTS)
+  const [badgeCounts, setBadgeCounts] = useState({
+    approvals: 0,
+    notices: 0,
+    constructionLog: 0,
+    supervisionLog: 0,
+  })
   /** 常用服务按角色过滤；规则集中在 constant/homeMenu.ts，后期调整无需改本页 */
   const entries = visibleHomeEntries(infoEntries, user)
-  const badgeCounts = {
-    approvals: countNodeApprovals().pending,
-    notices: noticeCounts.todo,
-  }
-
   useEffect(() => {
     let active = true
-    void fetchNoticeCounts(Boolean(user?.demo)).then((value) => {
-      if (active) setNoticeCounts(value)
+    const demo = Boolean(user?.demo)
+    void Promise.all([
+      fetchNoticePermissions(demo),
+      fetchPermissions(demo),
+    ]).then(async ([noticePermissions, workLogPermissions]) => {
+      const [noticeCount, constructionCount, supervisionCount] = await Promise.all([
+        fetchNoticePendingCount(demo, noticePermissions, user?.roleId),
+        fetchWorkLogPendingCount(demo, 'construction', workLogPermissions, user?.roleId),
+        fetchWorkLogPendingCount(demo, 'supervision', workLogPermissions, user?.roleId),
+      ])
+      if (active) {
+        setBadgeCounts({
+          approvals: countNodeApprovals().pending,
+          notices: noticeCount,
+          constructionLog: constructionCount,
+          supervisionLog: supervisionCount,
+        })
+      }
+    }).catch(() => {
+      if (active) {
+        setBadgeCounts({
+          approvals: countNodeApprovals().pending,
+          notices: 0,
+          constructionLog: 0,
+          supervisionLog: 0,
+        })
+      }
     })
     return () => {
       active = false
     }
-  }, [user?.account, user?.demo, user?.id])
+  }, [user?.account, user?.demo, user?.id, user?.roleId])
   /** 对应模块接口取不到时才标注演示数据，成功时保持原有文案 */
   const progressNote = homeData.attempted && homeData.progress === null ? ' · 演示数据' : ''
   const mapNote = homeData.attempted && homeData.positions === null ? ' · 演示数据' : ''
@@ -175,7 +208,7 @@ export default function Home() {
 
         <section id="map" className="home-section reveal" aria-labelledby="map-title">
           <div className="home-section__head">
-            <h2 id="map-title" className="section-title">位置服务</h2>
+            <h2 id="map-title" className="section-title">工程分布</h2>
             <span className="home-section__hint">工程点位分布{mapNote}</span>
           </div>
           <LocationMap />

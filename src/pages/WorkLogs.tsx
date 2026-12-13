@@ -38,6 +38,7 @@ export default function WorkLogs({ kind }: { kind: LogKind }) {
   const { user } = useAuth()
   const navigate = useNavigate()
   const demo = Boolean(user?.demo)
+  const roleId = user?.roleId
   const [permissions, setPermissions] = useState<WorkLogPermissions>({ canSubmit: [], canReview: [] })
   const [rows, setRows] = useState<WorkLogItem[]>([])
   const [loading, setLoading] = useState(false)
@@ -58,7 +59,7 @@ export default function WorkLogs({ kind }: { kind: LogKind }) {
     setLoading(true)
     setError('')
     try {
-      const data = await listAllWorkLogs(demo, kind)
+      const data = await listAllWorkLogs(demo, kind, roleId)
       setRows(data.dataList)
     } catch (caught) {
       setRows([])
@@ -66,7 +67,7 @@ export default function WorkLogs({ kind }: { kind: LogKind }) {
     } finally {
       setLoading(false)
     }
-  }, [demo, kind])
+  }, [demo, kind, roleId])
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void load() }, 0)

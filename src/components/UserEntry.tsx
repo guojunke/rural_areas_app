@@ -14,6 +14,20 @@ export default function UserEntry({ className = '' }: UserEntryProps) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
 
+  async function clearCacheAndReload() {
+    setOpen(false)
+    try {
+      if ('caches' in window) {
+        const cacheKeys = await window.caches.keys()
+        await Promise.all(cacheKeys.map((key) => window.caches.delete(key)))
+      }
+    } catch (error) {
+      console.error('清空页面缓存失败', error)
+    } finally {
+      window.location.reload()
+    }
+  }
+
   useEffect(() => {
     if (!open) return
     function onPointerDown(event: PointerEvent) {
@@ -64,6 +78,13 @@ export default function UserEntry({ className = '' }: UserEntryProps) {
           <p className="user-entry__menu-name">
             {user.displayName}{user.roleName ? ` · ${user.roleName}` : ''}{user.demo ? ' · 演示模式' : ''}
           </p>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={clearCacheAndReload}
+          >
+            刷新页面
+          </button>
           <button
             type="button"
             role="menuitem"

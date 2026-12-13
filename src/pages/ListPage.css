@@ -130,11 +130,11 @@
 }
 
 /* 视口布局：顶部信息固定、中间内容独立滚动、底部操作条固定（日志列表 / 详情） */
+/* 用 vh 而非 dvh：低端 WebView 对 dvh 的实现不稳定，会把容器算成很矮导致底部操作条上移 */
 .list-page--viewport {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  height: 100dvh;
   min-height: 0;
   padding-bottom: 0;
 }

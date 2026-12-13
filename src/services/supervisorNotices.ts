@@ -148,18 +148,18 @@ export async function fetchNoticePermissions(demo: boolean): Promise<NoticePermi
     return {
       canIssue: roleId === 4,
       canReply: roleId === 3,
-      canReview: roleId === 4 || roleId === 1,
+      canReview: roleId === 4,
     }
   }
   return apiGet<NoticePermissions>('/api/supervisorNotice/permissions')
 }
 
 /** 取可见通知单（逐页读完服务端数据）。 */
-export async function listAllNotices(demo: boolean): Promise<NoticePage> {
+export async function listAllNotices(demo: boolean, roleId?: number): Promise<NoticePage> {
+  const role = roleId ?? (demo ? demoRoleId() : undefined)
   if (demo) {
-    const roleId = demoRoleId()
     const rows = sortByLatest(readAll()
-      .filter((row) => roleId !== 2 || row.status === 'approved')
+      .filter((row) => role !== 2 || row.status === 'approved')
       .map(toItem))
     return { dataList: rows, total: rows.length }
   }
@@ -178,14 +178,15 @@ export async function listAllNotices(demo: boolean): Promise<NoticePage> {
     if (page.dataList.length === 0) break
     pageNum += 1
   }
-  return { dataList: sortByLatest(dataList), total: dataList.length }
+  const visible = dataList.filter((row) => role !== 2 || row.status === 'approved')
+  return { dataList: sortByLatest(visible), total: visible.length }
 }
 
 /** 取待我审核列表。 */
 export async function listReviewNotices(demo: boolean): Promise<NoticePage> {
   if (demo) {
     const roleId = demoRoleId()
-    if (roleId !== 4 && roleId !== 1) return { dataList: [], total: 0 }
+    if (roleId !== 4) return { dataList: [], total: 0 }
     const rows = sortByLatest(readAll().filter((row) => row.status === 'replied').map(toItem))
     return { dataList: rows, total: rows.length }
   }
@@ -263,7 +264,7 @@ export async function reviewNotice(
 ): Promise<void> {
   if (demo) {
     const roleId = demoRoleId()
-    if (roleId !== 4 && roleId !== 1) throw new Error('无权审核通知单回复')
+    if (roleId !== 4) throw new Error('无权审核通知单回复')
     if (decision === 'reject' && !comment.trim()) throw new Error('驳回必须填写操作意见')
     const rows = readAll()
     const row = rows.find((item) => item.id === String(id))
@@ -306,6 +307,38 @@ export async function fetchNoticeCounts(demo: boolean): Promise<NoticeCounts> {
     return counts
   } catch {
     return { all: 0, pending: 0, replied: 0, approved: 0, rejected: 0, todo: 0 }
+  }
+}
+
+/** 当前账号的待办通知单数量：监理取待审核回复，施工单位取待回复通知单。 */
+export async function fetchNoticePendingCount(
+  demo: boolean,
+  permissions: NoticePermissions,
+  roleId?: number,
+): Promise<number> {
+  try {
+    const role = roleId ?? (demo ? demoRoleId() : undefined)
+    if (role === 2 || role === 1) return 0
+    if (role === 4) {
+      const page = await listReviewNotices(demo)
+      return page.total
+    }
+    if (role === 3) {
+      const page = await listAllNotices(demo, role)
+      return page.dataList.filter((row) => row.status === 'pending').length
+    }
+    if (role !== undefined) return 0
+    if (permissions.canReview) {
+      const page = await listReviewNotices(demo)
+      return page.total
+    }
+    if (permissions.canReply) {
+      const page = await listAllNotices(demo)
+      return page.dataList.filter((row) => row.status === 'pending').length
+    }
+    return 0
+  } catch {
+    return 0
   }
 }
 

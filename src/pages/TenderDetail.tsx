@@ -36,8 +36,6 @@ export default function TenderDetail() {
     to: engineeringDetailPath(row.id, tender.id),
     icon: 'road',
   }))
-  const relatedTotal = engineeringItems.length
-
   const tabs: DetailTab[] = [
     {
       id: 'overview',
@@ -56,16 +54,6 @@ export default function TenderDetail() {
         />
       ),
     },
-    {
-      id: 'related',
-      label: '关联内容',
-      badge: relatedTotal,
-      content: (
-        <div className="detail-tab-stack">
-          <SubContentList title="工程量" items={engineeringItems} emptyText="该标段暂无工程量" />
-        </div>
-      ),
-    },
   ]
 
   return (
@@ -80,6 +68,9 @@ export default function TenderDetail() {
         ]}
       />
       <DetailTabs tabs={tabs} storageKey={`detail-tab-tender-${tender.id}`} />
+      <div className="detail-tab-stack">
+        <SubContentList title="工程量" items={engineeringItems} emptyText="该标段暂无工程量" />
+      </div>
     </main>
   )
 }

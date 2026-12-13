@@ -10,6 +10,7 @@ import ProgressFlow from '../components/ProgressFlow'
 import QuickIcon from '../components/QuickIcon'
 import LocationMap, { type MapPoint } from '../components/LocationMap'
 import EngineeringPhotos from '../components/EngineeringPhotos'
+import { useAuth } from '../context/auth-context'
 import { DB_DATA, alive, byField } from '../constant/rural_areas-data'
 import { ENGINEERING_TYPE_LABELS, MOCK_FLOW_STAGE_INDEX, engineeringTypeLabel } from '../constant/business'
 import { amapNavigationUrl, getCurrentPosition } from '../services/amap'
@@ -65,6 +66,7 @@ type PositionState = {
 export default function EngineeringDetail() {
   const { id } = useParams()
   const [params] = useSearchParams()
+  const { user } = useAuth()
   const engineeringId = Number(id)
   const engineering = alive(DB_DATA.project_type).find((row) => row.id === engineeringId)
 
@@ -81,6 +83,9 @@ export default function EngineeringDetail() {
   const positionMessage = stateMatches ? positionState.message : ''
   const locating = stateMatches ? positionState.locating : false
   const canEdit = canEditEngineering()
+  const canUpdatePosition = typeof user?.roleId === 'number'
+    ? user.roleId === 3
+    : user?.roleName === '施工单位'
   const handleLocated = useCallback((position: GeoPosition) => {
     setPositionState((state) => state.id === engineeringId
       ? { ...state, position }
@@ -297,15 +302,17 @@ export default function EngineeringDetail() {
                     ? `工程暂无坐标，当前显示设备位置：${formatPosition(currentPosition)}`
                     : '工程暂无坐标，正在获取当前位置；也可点击下方按钮重试'}
               </p>
-              <button
-                type="button"
-                className="eng-position__upload"
-                onClick={handleUploadPosition}
-                disabled={locating || !canEdit}
-                title={canEdit ? '把当前位置写入服务器' : '请使用真实账号登录后更新位置'}
-              >
-                {locating ? '正在保存位置…' : '更新上传当前位置'}
-              </button>
+              {canUpdatePosition && (
+                <button
+                  type="button"
+                  className="eng-position__upload"
+                  onClick={handleUploadPosition}
+                  disabled={locating || !canEdit}
+                  title={canEdit ? '把当前位置写入服务器' : '请使用真实账号登录后更新位置'}
+                >
+                  {locating ? '正在保存位置…' : '更新上传当前位置'}
+                </button>
+              )}
             </div>
             {positionMessage && <p className="eng-position__message" role="status">{positionMessage}</p>}
           </section>
