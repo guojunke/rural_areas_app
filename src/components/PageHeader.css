@@ -103,7 +103,7 @@
 .page-header__more:hover,
 .page-header__collapse:hover {
   color: var(--color-accent-strong);
-  background: var(--color-surface-warm);
+  background: var(--color-surface-tint);
 }
 
 .page-header__user {

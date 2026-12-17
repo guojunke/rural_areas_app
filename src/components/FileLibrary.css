@@ -28,7 +28,7 @@
 
 .file-lib__search:focus-within {
   border-color: var(--color-accent-strong);
-  box-shadow: 0 0 0 4px rgba(200, 72, 10, 0.12), var(--shadow-1);
+  box-shadow: 0 0 0 4px rgba(var(--rgb-accent-strong), 0.12), var(--shadow-1);
 }
 
 .file-lib__search > svg {
@@ -58,7 +58,7 @@
   height: 28px;
   border: 0;
   border-radius: 50%;
-  background: var(--color-surface-warm);
+  background: var(--color-surface-tint);
   color: var(--color-muted);
 }
 .file-lib__clear svg { width: 14px; height: 14px; }
@@ -80,7 +80,7 @@
   transition: background var(--dur-fast) var(--ease-out);
 }
 .file-lib__row:last-child { border-bottom: 0; }
-.file-lib__row:hover { background: color-mix(in srgb, var(--color-surface-warm) 58%, var(--color-surface)); }
+.file-lib__row:hover { background: color-mix(in srgb, var(--color-surface-tint) 58%, var(--color-surface)); }
 
 .file-lib__open {
   display: flex;
@@ -94,7 +94,7 @@
   text-align: left;
 }
 
-/* 文件缩略图：带折角的纸张造型，政策橙 / 规范青绿一眼区分 */
+/* 文件缩略图：带折角的纸张造型，主题色 / 规范青绿一眼区分 */
 .file-lib__thumb {
   position: relative;
   display: grid;
@@ -102,14 +102,14 @@
   flex: none;
   width: 42px;
   height: 52px;
-  border: 1px solid #f0c29c;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
   border-radius: 6px;
-  background: linear-gradient(150deg, #fffaf4, #ffe9d5);
+  background: linear-gradient(150deg, var(--color-surface), var(--color-surface-tint));
   color: var(--color-accent-strong);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.04em;
-  box-shadow: 0 2px 6px rgba(120, 61, 18, 0.08);
+  box-shadow: 0 2px 6px rgba(var(--rgb-shadow), 0.08);
 }
 .file-lib__thumb::after {
   content: "";
@@ -122,9 +122,13 @@
   background: linear-gradient(225deg, var(--color-border-strong) 0 50%, var(--color-surface) 50% 100%);
 }
 .file-lib__thumb--standard {
-  border-color: #b8ded4;
-  background: linear-gradient(150deg, #f6fcfa, #ddf1eb);
-  color: #2e7265;
+  border-color: color-mix(in srgb, var(--color-success) 35%, var(--color-surface));
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--color-success) 5%, var(--color-surface)),
+    color-mix(in srgb, var(--color-success) 15%, var(--color-surface))
+  );
+  color: var(--color-success);
 }
 
 .file-lib__main { display: grid; gap: 5px; flex: 1; min-width: 0; }
@@ -139,7 +143,7 @@
 .file-lib__name mark {
   padding: 0 2px;
   border-radius: 3px;
-  background: rgba(242, 106, 27, 0.18);
+  background: rgba(var(--rgb-accent), 0.18);
   color: inherit;
 }
 .file-lib__sub {
@@ -169,8 +173,8 @@
   border-radius: 50%;
   background: currentColor;
 }
-.file-lib__kind--policy { background: #fff0e3; color: #c8480a; }
-.file-lib__kind--standard { background: #e9f7f2; color: #2e7265; }
+.file-lib__kind--policy { background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); color: var(--color-accent-strong); }
+.file-lib__kind--standard { background: color-mix(in srgb, var(--color-success) 12%, var(--color-surface)); color: var(--color-success); }
 
 /* 真实文件名旁保留后端业务标题，超长省略，完整名放 title */
 .file-lib__origin {
@@ -178,7 +182,7 @@
   overflow: hidden;
   padding: 1px 8px;
   border-radius: var(--radius-pill);
-  background: var(--color-surface-warm);
+  background: var(--color-surface-tint);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -218,7 +222,7 @@
   transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 .file-lib__action svg { width: 18px; height: 18px; }
-.file-lib__action:hover:not(:disabled) { background: var(--color-surface-warm); color: var(--color-accent-strong); }
+.file-lib__action:hover:not(:disabled) { background: var(--color-surface-tint); color: var(--color-accent-strong); }
 .file-lib__action:disabled { opacity: 0.55; cursor: default; }
 .file-lib__action.is-downloading {
   display: flex;
@@ -229,7 +233,7 @@
   opacity: 1;
 }
 .file-lib__download-text { white-space: nowrap; }
-.file-lib__action--danger:hover:not(:disabled) { background: #fdf0ee; color: #b42318; }
+.file-lib__action--danger:hover:not(:disabled) { background: color-mix(in srgb, var(--color-error) 9%, var(--color-surface)); color: var(--color-error); }
 
 .file-lib__more {
   padding: 2px 0 0;
@@ -253,14 +257,14 @@
   height: 52px;
   flex: none;
   border-radius: 6px;
-  background: var(--color-surface-warm);
+  background: var(--color-surface-tint);
   animation: file-lib-pulse 1.4s ease-in-out infinite;
 }
 .file-lib__skeleton-lines { display: grid; gap: 8px; flex: 1; }
 .file-lib__skeleton-lines span {
   height: 10px;
   border-radius: 6px;
-  background: var(--color-surface-warm);
+  background: var(--color-surface-tint);
   animation: file-lib-pulse 1.4s ease-in-out infinite;
 }
 .file-lib__skeleton-lines span:first-child { width: min(360px, 72%); }
@@ -284,7 +288,7 @@
   height: 56px;
   margin-bottom: 8px;
   border-radius: 18px;
-  background: var(--color-surface-warm);
+  background: var(--color-surface-tint);
   color: var(--color-accent-strong);
 }
 .file-lib__empty-icon svg { width: 26px; height: 26px; }
@@ -334,8 +338,8 @@
 }
 .file-lib__toast button svg { width: 13px; height: 13px; }
 .file-lib__toast-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--color-accent-strong); }
-.file-lib__toast.is-success .file-lib__toast-dot { background: #2f8f5b; }
-.file-lib__toast.is-error .file-lib__toast-dot { background: #b42318; }
+.file-lib__toast.is-success .file-lib__toast-dot { background: var(--color-success); }
+.file-lib__toast.is-error .file-lib__toast-dot { background: var(--color-error); }
 @keyframes file-toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 @media (max-width: 600px) {

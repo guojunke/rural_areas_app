@@ -56,7 +56,7 @@
 
 .home-knowledge:hover {
   border-color: var(--color-accent);
-  background: var(--color-surface-warm);
+  background: var(--color-surface-tint);
 }
 
 .home-knowledge svg {
@@ -64,7 +64,7 @@
   height: 19px;
 }
 
-/* 搜索：浅暖底 + 发丝边，聚焦才亮橙；按钮与输入框等高，不再被 padding 撑高 */
+/* 搜索：浅主题底 + 发丝边，聚焦才亮主题色；按钮与输入框等高，不再被 padding 撑高 */
 .home-search {
   display: flex;
   align-items: center;
@@ -76,7 +76,7 @@
   padding: 0 5px 0 var(--space-3);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-pill);
-  background: var(--color-surface-warm);
+  background: var(--color-surface-tint);
   transition:
     border-color var(--dur-fast) var(--ease-out),
     box-shadow var(--dur-fast) var(--ease-out);
@@ -88,7 +88,7 @@
 
 .home-search:focus-within {
   border-color: var(--color-accent-strong);
-  box-shadow: 0 0 0 3px rgba(200, 72, 10, 0.14);
+  box-shadow: 0 0 0 3px rgba(var(--rgb-accent-strong), 0.14);
 }
 
 .home-search input {
@@ -133,7 +133,7 @@
 }
 
 .home-search button:hover {
-  background: #a93b06;
+  background: var(--color-accent-strong-hover);
 }
 
 .home-search button svg {
@@ -183,9 +183,9 @@
   border-radius: var(--radius-pill);
   background: linear-gradient(
     90deg,
-    var(--color-surface-warm) 0%,
+    var(--color-surface-tint) 0%,
     var(--color-accent) 50%,
-    var(--color-surface-warm) 100%
+    var(--color-surface-tint) 100%
   );
   background-size: 200% 100%;
   animation: home-veil-sweep 1.2s linear infinite;
@@ -390,7 +390,7 @@
   font-size: var(--type-2xs);
 }
 
-/* 信息查询：两个入口同处一张卡片，圆形图标，悬停/聚焦翻实心橙 */
+/* 信息查询：两个入口同处一张卡片，圆形图标，悬停/聚焦翻实心主题色 */
 .info-panel {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -429,7 +429,7 @@
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: var(--color-surface-warm);
+  background: var(--color-surface-tint);
   color: var(--color-accent-strong);
   transition:
     background-color var(--dur-fast) var(--ease-out),
@@ -540,7 +540,7 @@
   height: 10px;
   overflow: hidden;
   border-radius: var(--radius-pill);
-  background: var(--color-surface-warm);
+  background: var(--color-surface-tint);
 }
 
 .progress-item__fill {
@@ -571,7 +571,7 @@
   width: 14px;
   height: 14px;
   margin-bottom: var(--space-2);
-  box-shadow: 0 0 0 7px rgba(242, 106, 27, 0.18);
+  box-shadow: 0 0 0 7px rgba(var(--rgb-accent), 0.18);
 }
 
 .home-section .location-map__fallback-title {
@@ -614,7 +614,7 @@
   .home-header .brand-mark__dot {
     width: 10px;
     height: 10px;
-    box-shadow: 0 0 0 4px rgba(242, 106, 27, 0.16);
+    box-shadow: 0 0 0 4px rgba(var(--rgb-accent), 0.16);
   }
 
   .home-search {

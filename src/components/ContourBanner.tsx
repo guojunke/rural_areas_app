@@ -6,7 +6,7 @@ type ContourBannerProps = {
 }
 
 /**
- * 模板里的橙色等高线横幅：用 SVG 细线营造地形图般的流动感。
+ * 主题色等高线横幅：用 SVG 细线营造地形图般的流动感，色值取自 themes.css。
  * 线条只做装饰，内容通过 children 叠加在上层。
  */
 export default function ContourBanner({ className = '', children }: ContourBannerProps) {

@@ -19,7 +19,7 @@
   min-height: 44px;
   padding: 5px 10px;
   border-bottom: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-surface-warm) 72%, var(--color-surface));
+  background: color-mix(in srgb, var(--color-surface-tint) 72%, var(--color-surface));
 }
 
 .doc-viewer__toolbar button {
@@ -82,7 +82,7 @@
   padding: 12px 16px;
   overflow: auto;
   overscroll-behavior: contain;
-  background: color-mix(in srgb, var(--color-surface-warm) 42%, var(--color-surface));
+  background: color-mix(in srgb, var(--color-surface-tint) 42%, var(--color-surface));
   scrollbar-color: var(--color-border-strong) transparent;
 }
 
@@ -93,7 +93,7 @@
   margin: 0 auto 14px;
   border-radius: 4px;
   background: #fff;
-  box-shadow: 0 2px 12px rgba(43, 26, 16, 0.12);
+  box-shadow: 0 2px 12px rgba(var(--rgb-text), 0.12);
 }
 /* 放大后允许超出容器宽度并在阅读器内横向滚动，不能被 max-width 压回去 */
 .doc-viewer__page canvas { display: block; flex: none; max-width: none; height: auto; }
@@ -102,7 +102,7 @@
   right: 10px;
   padding: 2px 7px;
   border-radius: 999px;
-  background: rgba(43, 26, 16, 0.55);
+  background: rgba(var(--rgb-text), 0.55);
   color: #fff;
   font-size: 10px;
   line-height: 1.4;
@@ -145,7 +145,7 @@
   cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease-out);
 }
-.doc-viewer__pdf-entry:hover { background: var(--color-surface-warm); }
+.doc-viewer__pdf-entry:hover { background: var(--color-surface-tint); }
 .doc-viewer__pdf-entry:focus-visible { outline: 2px solid var(--color-accent-strong); outline-offset: 3px; }
 .doc-viewer__pdf-entry.document-preview__viewer { height: auto; min-height: 48px; }
 .doc-viewer__status {
@@ -154,7 +154,7 @@
   font-size: var(--type-xs);
   text-align: center;
 }
-.doc-viewer__status.is-error { color: #b42318; }
+.doc-viewer__status.is-error { color: var(--color-error); }
 .doc-viewer__foot {
   flex: none;
   padding: 4px 10px;
@@ -210,7 +210,7 @@
   height: 64px;
   margin-bottom: var(--space-1);
   border-radius: 20px;
-  background: var(--color-surface-warm);
+  background: var(--color-surface-tint);
   color: var(--color-accent-strong);
 }
 .doc-viewer__sheet-icon svg { width: 30px; height: 30px; }

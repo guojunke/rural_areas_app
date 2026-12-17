@@ -1,0 +1,127 @@
+/* ============================================================
+ * 主题配置（改色只改这一个文件）
+ * ------------------------------------------------------------
+ * 切换方式：<html data-theme="sky">，由 src/theme.ts 在启动时写入；
+ *           未指定或值未知时回落到默认主题（天空蓝 · 环保清爽）。
+ * 新增主题：复制一个主题块 → 改选择器与色值 → 在 src/theme.ts 的
+ *           THEMES 常量里登记名字即可，页面与组件不用动。
+ * 约定：每个主题必须提供下面列出的全部变量；组件与页面只引用变量，
+ *       不再写死色值（半透明色用 rgba(var(--rgb-xxx), 透明度)）。
+ * ============================================================ */
+
+/* 默认主题：天空蓝（环保、清爽，面向农村施工项目） */
+:root,
+:root[data-theme="sky"] {
+  /* 基础色：极浅天蓝底 + 纯白卡片 + 深蓝墨色文字 */
+  --color-bg: #f2f9fd;
+  --color-surface: #ffffff;
+  --color-surface-tint: #e6f4fc;
+  --color-text: #132c3e;
+  --color-muted: #54748a;
+
+  /* 品牌主色：天空蓝（accent 用于填充/装饰，accent-strong 用于文字与主按钮） */
+  --color-accent: #1f8fc9;
+  --color-accent-strong: #1179b0;
+  --color-accent-strong-hover: #0b6394;
+  --color-on-accent: #ffffff;
+
+  /* 描边与分隔线 */
+  --color-border: #cfe7f4;
+  --color-border-strong: #9bd0e8;
+  --color-line: rgba(198, 232, 248, 0.62);
+
+  /* 语义状态色 */
+  --color-success: #1e8a5a;
+  --color-danger: #c0342b;
+  --color-error: #c0342b;
+  --color-warning: #a86400;
+
+  /* RGB 通道：供 rgba(var(--rgb-accent), .16) 这类半透明叠色使用 */
+  --rgb-accent: 31, 143, 201;
+  --rgb-accent-strong: 17, 121, 176;
+  --rgb-text: 19, 44, 62;
+  --rgb-success: 30, 138, 90;
+  --rgb-error: 192, 52, 43;
+  --rgb-shadow: 12, 74, 110;
+
+  /* 遮罩（弹窗、底部面板背后的压暗层） */
+  --color-scrim: rgba(10, 36, 52, 0.58);
+  --color-scrim-soft: rgba(10, 36, 52, 0.42);
+
+  /* 渐变与氛围光 */
+  --gradient-accent: linear-gradient(118deg, #2b9fd9 0%, #1b88c0 46%, #116f9f 100%);
+  --gradient-accent-deep: linear-gradient(152deg, #1f8fc9 0%, #126f9f 52%, #0a5278 100%);
+  --color-ambient-1: rgba(31, 143, 201, 0.13);
+  --color-ambient-2: rgba(155, 219, 244, 0.36);
+  --color-glow: #e9f5fc;
+  --color-glow-clear: rgba(233, 245, 252, 0);
+
+  /* 品牌横幅（登录页 / 首页）上的文字与装饰 */
+  --banner-glow: rgba(176, 226, 250, 0.4);
+  --banner-text-strong: #f5fbff;
+  --banner-title: #ffffff;
+  --banner-title-shadow: 0 2px 18px rgba(4, 46, 74, 0.2);
+  --banner-chip-bg: rgba(232, 247, 255, 0.14);
+  --banner-chip-border: rgba(214, 240, 255, 0.4);
+  --banner-chip-text: #eaf7ff;
+  --banner-dot: #c4e9fb;
+  --banner-dot-ring: rgba(196, 233, 251, 0.24);
+  --banner-text-soft: rgba(240, 250, 255, 0.9);
+  --banner-rule: rgba(216, 241, 255, 0.24);
+  --banner-meta-text: rgba(240, 250, 255, 0.92);
+  --banner-meta-label: #c4e9fb;
+}
+
+/* 备选主题：暖橙（旧版视觉，保留用于对比与一键回退） */
+:root[data-theme="warm"] {
+  --color-bg: #fff9f2;
+  --color-surface: #ffffff;
+  --color-surface-tint: #fff3e4;
+  --color-text: #2b1a10;
+  --color-muted: #7c6556;
+
+  --color-accent: #f26a1b;
+  --color-accent-strong: #c8480a;
+  --color-accent-strong-hover: #a93b06;
+  --color-on-accent: #ffffff;
+
+  --color-border: #f3d3b3;
+  --color-border-strong: #e8b98f;
+  --color-line: rgba(255, 236, 214, 0.62);
+
+  --color-success: #2f8f5b;
+  --color-danger: #b3261e;
+  --color-error: #b3261e;
+  --color-warning: #9a5c13;
+
+  --rgb-accent: 242, 106, 27;
+  --rgb-accent-strong: 200, 72, 10;
+  --rgb-text: 43, 26, 16;
+  --rgb-success: 47, 143, 91;
+  --rgb-error: 179, 38, 30;
+  --rgb-shadow: 120, 61, 18;
+
+  --color-scrim: rgba(34, 24, 18, 0.58);
+  --color-scrim-soft: rgba(43, 26, 16, 0.42);
+
+  --gradient-accent: linear-gradient(118deg, #f4711f 0%, #ef6a19 46%, #e75b0b 100%);
+  --gradient-accent-deep: linear-gradient(152deg, #d8570b 0%, #bf4308 52%, #983204 100%);
+  --color-ambient-1: rgba(242, 106, 27, 0.13);
+  --color-ambient-2: rgba(255, 211, 164, 0.35);
+  --color-glow: #fff8f0;
+  --color-glow-clear: rgba(255, 248, 240, 0);
+
+  --banner-glow: rgba(255, 196, 128, 0.4);
+  --banner-text-strong: #fff9f3;
+  --banner-title: #ffffff;
+  --banner-title-shadow: 0 2px 18px rgba(96, 30, 0, 0.18);
+  --banner-chip-bg: rgba(255, 240, 226, 0.12);
+  --banner-chip-border: rgba(255, 233, 212, 0.38);
+  --banner-chip-text: #fff3e6;
+  --banner-dot: #ffd9b3;
+  --banner-dot-ring: rgba(255, 217, 179, 0.22);
+  --banner-text-soft: rgba(255, 246, 238, 0.9);
+  --banner-rule: rgba(255, 235, 216, 0.24);
+  --banner-meta-text: rgba(255, 246, 238, 0.92);
+  --banner-meta-label: #ffd9b8;
+}

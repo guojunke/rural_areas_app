@@ -115,7 +115,7 @@
   height: 10px;
   overflow: hidden;
   border-radius: var(--radius-pill);
-  background: var(--color-surface-warm);
+  background: var(--color-surface-tint);
 }
 
 .engineering-progress__fill {

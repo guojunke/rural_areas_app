@@ -48,10 +48,10 @@ function collectPoints(): MapPoint[] {
   return [...points.values()]
 }
 
-/** 红色五角星 SVG marker */
+/** 主题蓝五角星 SVG marker（data URL 内不解析 CSS 变量，色值与 themes.css 的 sky 主题 accent-strong 对齐） */
 const STAR_ICON = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24">
-    <path fill="#e63946" stroke="#fff" stroke-width="1.2" d="M12 2.2l2.9 6.1 6.7.9-4.9 4.6 1.2 6.6L12 17.6l-5.9 2.8 1.2-6.6L2.4 9.2l6.7-.9z"/>
+    <path fill="#1179b0" stroke="#fff" stroke-width="1.2" d="M12 2.2l2.9 6.1 6.7.9-4.9 4.6 1.2 6.6L12 17.6l-5.9 2.8 1.2-6.6L2.4 9.2l6.7-.9z"/>
    </svg>`,
 )}`
 
@@ -211,9 +211,9 @@ export default function LocationMap({
         const infoWindow = infoWindowRef.current
         if (!infoWindow) return
         infoWindow.setContent(
-          `<div style="padding:10px 14px;background:#fff;border-radius:12px;box-shadow:0 8px 28px rgba(120,61,18,.16);font:14px/1.6 -apple-system,'PingFang SC',sans-serif;min-width:180px">` +
-          `<strong style="color:#2b1a10">${current.name}</strong><br/>` +
-          `<span style="color:#7c6556;font-size:12px">${engineeringTypeLabel(current.type)}</span></div>`,
+          `<div style="padding:10px 14px;background:#fff;border-radius:12px;box-shadow:0 8px 28px rgba(var(--rgb-shadow),.16);font:14px/1.6 -apple-system,'PingFang SC',sans-serif;min-width:180px">` +
+          `<strong style="color:var(--color-text)">${current.name}</strong><br/>` +
+          `<span style="color:var(--color-muted);font-size:12px">${engineeringTypeLabel(current.type)}</span></div>`,
         )
         infoWindow.open(map, [current.lng, current.lat])
       })

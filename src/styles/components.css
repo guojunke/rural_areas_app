@@ -1,4 +1,4 @@
-/* 共享组件：模板中的圆润面板、橙色信号条与工业感信息网格 */
+/* 共享组件：圆润面板、主题色信号条与工业感信息网格 */
 
 .panel {
   background: var(--color-surface);
@@ -7,13 +7,13 @@
   box-shadow: var(--shadow-1);
 }
 
-/* 橙色等高线横幅：页面的记忆点 */
+/* 主题色等高线横幅：页面的记忆点（渐变见 themes.css） */
 .contour-banner {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   border-radius: var(--radius-lg);
-  background: linear-gradient(118deg, #f4711f 0%, #ef6a19 46%, #e75b0b 100%);
+  background: var(--gradient-accent);
   box-shadow: var(--shadow-2);
 }
 
@@ -78,7 +78,7 @@
 
 .btn--primary:hover {
   transform: translateY(-2px);
-  background: #a93b06;
+  background: var(--color-accent-strong-hover);
   box-shadow: var(--shadow-2);
 }
 
@@ -94,7 +94,7 @@
 }
 
 .btn--ghost:hover {
-  background: var(--color-surface-warm);
+  background: var(--color-surface-tint);
   border-color: var(--color-accent-strong);
 }
 
@@ -121,7 +121,7 @@
   height: 14px;
   border-radius: 50%;
   background: var(--color-accent);
-  box-shadow: 0 0 0 5px rgba(242, 106, 27, 0.16);
+  box-shadow: 0 0 0 5px rgba(var(--rgb-accent), 0.16);
 }
 
 .quick-tile {
@@ -143,7 +143,7 @@
 
 .quick-tile:hover {
   transform: translateY(-3px);
-  background: var(--color-surface-warm);
+  background: var(--color-surface-tint);
   border-color: var(--color-accent);
 }
 
@@ -200,7 +200,7 @@
 .field__control:focus {
   outline: none;
   border-color: var(--color-accent-strong);
-  box-shadow: 0 0 0 3px rgba(200, 72, 10, 0.14);
+  box-shadow: 0 0 0 3px rgba(var(--rgb-accent-strong), 0.14);
 }
 
 .field__control[aria-invalid="true"] {
@@ -238,7 +238,7 @@
 }
 
 .password-toggle:hover {
-  background: var(--color-surface-warm);
+  background: var(--color-surface-tint);
 }
 
 .checkbox-row {

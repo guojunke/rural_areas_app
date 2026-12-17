@@ -20,7 +20,7 @@
 
 .worklog-detail__back:hover {
   border-color: var(--color-accent-strong);
-  background: var(--color-surface-warm);
+  background: var(--color-surface-tint);
 }
 
 .worklog-detail__panel {

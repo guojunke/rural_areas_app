@@ -22,7 +22,7 @@
   height: 48px;
   margin: 0 auto var(--space-3);
   border-radius: 50%;
-  background: var(--color-surface-warm);
+  background: var(--color-surface-tint);
   color: var(--color-accent-strong);
   font-size: var(--type-xl);
   font-weight: 700;

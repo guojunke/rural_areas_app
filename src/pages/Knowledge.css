@@ -43,7 +43,7 @@
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: var(--color-surface-warm);
+  background: var(--color-surface-tint);
   color: var(--color-accent-strong);
 }
 

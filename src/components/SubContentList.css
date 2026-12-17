@@ -18,7 +18,7 @@
 .sub-content__count {
   padding: 2px 8px;
   border-radius: var(--radius-pill);
-  background: var(--color-surface-warm);
+  background: var(--color-surface-tint);
   color: var(--color-accent-strong);
   font-size: var(--type-2xs);
 }
@@ -50,7 +50,7 @@
 }
 
 a.sub-content__item:hover {
-  background: var(--color-surface-warm);
+  background: var(--color-surface-tint);
 }
 
 .sub-content__item.is-static {
@@ -64,7 +64,7 @@ a.sub-content__item:hover {
   width: 34px;
   height: 34px;
   border-radius: var(--radius-sm);
-  background: var(--color-surface-warm);
+  background: var(--color-surface-tint);
   color: var(--color-accent-strong);
 }
 
