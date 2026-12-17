@@ -42,26 +42,6 @@
   object-fit: cover;
 }
 
-.media-carousel__zoom {
-  position: absolute;
-  right: var(--space-3);
-  top: var(--space-3);
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.42);
-  color: #fff;
-  font-size: 20px;
-  line-height: 1;
-  backdrop-filter: blur(4px);
-}
-
-.media-carousel__media:hover .media-carousel__zoom {
-  background: rgba(0, 0, 0, 0.7);
-}
-
 .media-carousel__placeholder {
   position: relative;
   z-index: 1;

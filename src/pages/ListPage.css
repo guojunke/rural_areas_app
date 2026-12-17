@@ -129,12 +129,13 @@
   color: var(--color-on-accent);
 }
 
-/* 视口布局：顶部信息固定、中间内容独立滚动、底部操作条固定（日志列表 / 详情） */
-/* 用 vh 而非 dvh：低端 WebView 对 dvh 的实现不稳定，会把容器算成很矮导致底部操作条上移 */
+/* 视口布局：顶部信息固定、中间内容独立滚动、底部操作条固定（日志列表 / 详情）
+ * 高度统一用 --app-vh（index.html 实测写入）：安卓 WebView 在系统缩放 / 字体放大下
+ * 会把 100vh 算成很小（只剩页头高度，内容被裁掉），dvh 也不可靠。 */
 .list-page--viewport {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  height: var(--app-vh, 100vh);
   min-height: 0;
   padding-bottom: 0;
 }

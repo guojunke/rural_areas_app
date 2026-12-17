@@ -151,7 +151,6 @@ export default function MediaCarousel({ items }: MediaCarouselProps) {
                       <span>媒体暂不可用</span>
                     </span>
                   )}
-                  <span className="media-carousel__zoom" aria-hidden="true">⤢</span>
                 </button>
               </div>
             ))}

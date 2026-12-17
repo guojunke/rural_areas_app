@@ -1,7 +1,7 @@
 .route-error {
   display: grid;
   place-items: center;
-  min-height: 100vh;
+  min-height: var(--app-vh, 100vh);
   padding: var(--space-4);
 }
 

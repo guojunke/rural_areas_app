@@ -286,7 +286,7 @@ export async function deleteKnowledgeDocument(doc: KnowledgeDocument): Promise<v
 
 declare global {
   interface Window {
-    BiyangBridge?: { downloadImage?: (payload: { url: string; fileName: string }) => void }
+    BiyangBridge?: { downloadImage?: (payload: { url: string; fileName: string }) => void; refresh?: () => void }
   }
 }
 

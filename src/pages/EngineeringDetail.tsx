@@ -290,7 +290,6 @@ export default function EngineeringDetail() {
               zoom={savedPosition ? 15 : undefined}
               autoLocate={!savedPosition}
               onLocate={handleLocated}
-              showNearbyStar={false}
               compact
               ariaLabel={`${engineering.name}位置地图`}
             />

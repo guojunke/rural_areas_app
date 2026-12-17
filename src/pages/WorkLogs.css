@@ -341,7 +341,7 @@
 .worklogs__modal,
 .worklogs__sheet {
   width: min(560px, 100%);
-  max-height: min(86vh, 760px);
+  max-height: min(calc(var(--app-vh, 100vh) * 0.86), 760px);
   overflow-y: auto;
   padding: var(--space-4);
   border-radius: var(--radius-lg);
@@ -459,5 +459,5 @@
   .worklogs__serial { width: 36px; height: 36px; font-size: var(--type-sm); }
   .worklogs__reporter { font-size: var(--type-xs); }
   .worklogs__backdrop { align-items: flex-end; padding: var(--space-2); }
-  .worklogs__modal, .worklogs__sheet { max-height: 90vh; padding: var(--space-3); }
+  .worklogs__modal, .worklogs__sheet { max-height: calc(var(--app-vh, 100vh) * 0.9); padding: var(--space-3); }
 }

@@ -11,7 +11,6 @@ import './Login.css'
 type FormState = {
   username: string
   password: string
-  remember: boolean
 }
 
 type FormErrors = {
@@ -25,12 +24,11 @@ export default function Login() {
   // const [searchParams] = useSearchParams()
   // const redirect = searchParams.get('redirect')
   const { user, login, loginDemo } = useAuth()
-  const [form, setForm] = useState<FormState>({ username: '', password: '', remember: true })
+  const [form, setForm] = useState<FormState>({ username: '', password: '' })
   const [errors, setErrors] = useState<FormErrors>({})
   const [showPassword, setShowPassword] = useState(false)
   const [status, setStatus] = useState<'idle' | 'loading'>('idle')
   const [notice, setNotice] = useState('')
-  const [noticeTone, setNoticeTone] = useState<'info' | 'error'>('info')
   const [networkError, setNetworkError] = useState(false)
 
   function updateField<K extends keyof FormState>(key: K, value: FormState[K]) {
@@ -55,21 +53,21 @@ export default function Login() {
 
     setStatus('loading')
     try {
-      await login(form.username, form.password, form.remember)
+      // 已去掉「记住登录状态」勾选项，保持原默认行为：登录态持久保存
+      await login(form.username, form.password, true)
       // 固定跳转首页；原逻辑：navigate(safeRedirect(redirect), { replace: true })
       navigate('/', { replace: true })
     } catch (error) {
       setStatus('idle')
       const apiError = error instanceof ApiError ? error : null
       setNotice(apiError?.message ?? (error instanceof Error ? error.message : '登录失败，请稍后重试'))
-      setNoticeTone('error')
       // 开发环境后端未启动时，提供本机演示登录，避免整站无法预览
       setNetworkError(Boolean(import.meta.env.DEV && apiError?.code === 'NETWORK'))
     }
   }
 
   function handleDemoLogin() {
-    loginDemo(form.username, form.remember)
+    loginDemo(form.username, true)
     // 固定跳转首页；原逻辑：navigate(safeRedirect(redirect), { replace: true })
     navigate('/', { replace: true })
   }
@@ -98,11 +96,13 @@ export default function Login() {
         </section>
 
         <main className="login-panel">
-          <div className="login-panel__top">
-            <span className="login-panel__hint">请使用平台账号登录</span>
-          </div>
-
           <div className="login-card reveal">
+            <div className="login-panel__top">
+              <p className="login-panel__eyebrow">欢迎回来</p>
+              <h2 className="login-panel__title">账号登录</h2>
+              <span className="login-panel__hint">请使用平台账号登录</span>
+            </div>
+
             <form onSubmit={handleSubmit} noValidate aria-label="账号登录">
               <div className="field">
                 <label className="field__label" htmlFor="login-username">账号</label>
@@ -153,32 +153,12 @@ export default function Login() {
                 ) : null}
               </div>
 
-              <div className="checkbox-row">
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={form.remember}
-                    onChange={(event) => updateField('remember', event.target.checked)}
-                    disabled={isBusy}
-                  />
-                  记住登录状态
-                </label>
-                <button
-                  className="text-link"
-                  type="button"
-                  onClick={() => { setNotice('如需重置密码，请联系平台管理员。'); setNoticeTone('info') }}
-                  disabled={isBusy}
-                >
-                  忘记密码？
-                </button>
-              </div>
-
               <button className="btn btn--primary login-submit" type="submit" disabled={isBusy}>
                 {isBusy ? '正在登录…' : '登录'}
               </button>
 
               {notice ? (
-                <p className={`login-status login-status--${noticeTone}`} role={noticeTone === 'error' ? 'alert' : 'status'}>
+                <p className="login-status login-status--error" role="alert">
                   {notice}
                 </p>
               ) : null}

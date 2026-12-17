@@ -15,11 +15,17 @@ function stripCrossOriginHeaders(proxy: Parameters<NonNullable<ProxyOptions['con
 }
 
 /**
- * pdfjs-dist 6 在 pdf.worker 顶部访问 `Iterator.prototype.join`，而旧版 Android WebView
- * 没有全局 Iterator，模块求值阶段就会抛 ReferenceError。HTML 里的垫片只覆盖主线程，
- * worker 有独立全局作用域，构建时把同一垫片前置到 worker 产物里。
+ * pdfjs-dist 6 运行时要使用一批较新的浏览器 API（Promise.withResolvers、Promise.try、
+ * URL.parse、Math.sumPrecise、Uint8Array.fromBase64/toBase64、Iterator helpers 等），
+ * 旧版 Android WebView 缺失它们：模块求值阶段的 `Iterator.prototype.join` 直接抛
+ * ReferenceError；legacy 构建已内置大部分 core-js 垫片，但漏了 Promise.withResolvers，
+ * 点击查看 PDF 时 getDocument 同步抛错并崩掉整条路由。
+ * HTML 里的垫片只覆盖主线程，worker 有独立全局作用域，构建时把同一垫片前置到 worker 产物里。
  */
-const ITERATOR_POLYFILL = `(function(root){if(typeof root.Iterator==='undefined')root.Iterator=function Iterator(){};})(typeof self!=='undefined'?self:this);\n`
+const PDF_WORKER_POLYFILL = `(function(root){
+if(typeof root.Iterator==='undefined')root.Iterator=function Iterator(){};
+if(typeof root.Promise.withResolvers!=='function')root.Promise.withResolvers=function(){var resolve,reject;var promise=new this(function(res,rej){resolve=res;reject=rej;});return{promise:promise,resolve:resolve,reject:reject};};
+})(typeof self!=='undefined'?self:this);\n`
 
 function pdfWorkerIteratorPolyfill(): Plugin {
   return {
@@ -34,9 +40,9 @@ function pdfWorkerIteratorPolyfill(): Plugin {
           const source = typeof file.source === 'string'
             ? file.source
             : new TextDecoder().decode(file.source)
-          file.source = ITERATOR_POLYFILL + source
+          file.source = PDF_WORKER_POLYFILL + source
         } else if (file.type === 'chunk') {
-          file.code = ITERATOR_POLYFILL + file.code
+          file.code = PDF_WORKER_POLYFILL + file.code
         }
       }
     },

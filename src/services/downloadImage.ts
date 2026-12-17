@@ -15,7 +15,7 @@ export type ImageDownloadPayload = {
 
 declare global {
   interface Window {
-    BiyangBridge?: { downloadImage?: (payload: ImageDownloadPayload) => void }
+    BiyangBridge?: { downloadImage?: (payload: ImageDownloadPayload) => void; refresh?: () => void }
     Android?: { downloadImage?: (url: string, fileName: string) => void }
     webkit?: {
       messageHandlers?: {

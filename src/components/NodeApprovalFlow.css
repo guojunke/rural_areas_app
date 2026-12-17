@@ -532,7 +532,7 @@
 .node-flow__modal,
 .node-flow__sheet {
   width: min(560px, 100%);
-  max-height: min(86vh, 760px);
+  max-height: min(calc(var(--app-vh, 100vh) * 0.86), 760px);
   overflow-y: auto;
   padding: var(--space-4);
   border: 1px solid var(--color-border);
@@ -794,7 +794,7 @@
 
   .node-flow__modal,
   .node-flow__sheet {
-    max-height: 90vh;
+    max-height: calc(var(--app-vh, 100vh) * 0.9);
     padding: var(--space-3);
   }
 }

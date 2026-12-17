@@ -4,8 +4,9 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
     <!-- 安卓 WebView 下 user-scalable=no / maximum-scale=1.0 会让部分厂商内核算错 layout viewport，
-         导致 100vh 只占屏幕一小段；缩放交给原生 setSupportZoom(false) 控制。 -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, height=device-height" />
+         而 height=device-height 在系统「显示大小/字体缩放」放大时也会把布局视口高度算小（登录页只占半屏、
+         触发矮视口断点）。这里用标准 viewport，缩放交给原生 setSupportZoom(false) 控制。 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="泌阳项目信息服务平台，集中呈现项目、标段、公告与政策规范信息。" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -17,12 +18,44 @@
   </head>
   <body>
     <div id="root"></div>
-    <!-- 旧版 Android WebView 没有全局 Iterator；pdfjs-dist 6 在模块求值时直接访问 Iterator.prototype。
-         这里先放一个最小壳，pdfjs 会自行补 join，避免进入详情页之前整页崩掉。 -->
+    <!-- 视口高度变量：安卓 WebView / 系统缩放场景下 100vh 偶发偏小，用实测可视高度写入 --app-vh，
+         CSS 统一用 var(--app-vh, 100vh) 兜底。放 body 顶部确保首屏绘制前生效。 -->
+    <script>
+      (function () {
+        function setAppVh() {
+          var vv = window.visualViewport
+          var h = Math.max(
+            window.innerHeight || 0,
+            document.documentElement.clientHeight || 0,
+            vv ? vv.height : 0
+          )
+          if (h > 0) document.documentElement.style.setProperty('--app-vh', h + 'px')
+        }
+        setAppVh()
+        // 安卓 WebView 首帧视口高度可能尚未稳定，加载后再同步几次
+        window.addEventListener('resize', setAppVh)
+        window.addEventListener('orientationchange', setAppVh)
+        window.addEventListener('load', setAppVh)
+        if (window.visualViewport) window.visualViewport.addEventListener('resize', setAppVh)
+        requestAnimationFrame(setAppVh)
+        setTimeout(setAppVh, 250)
+      })()
+    </script>
+    <!-- 旧版 Android WebView 缺少 pdfjs-dist 6 依赖的新 API：没有全局 Iterator（模块求值时访问
+         Iterator.prototype.join 直接崩）、没有 Promise.withResolvers（点开 PDF 时 getDocument 同步抛错，
+         整条路由被错误边界替换成「页面暂时打不开」）。这里先补最小垫片，其余新 API 由 pdfjs legacy
+         构建自带的 core-js 垫片处理。 -->
     <script>
       (function (root) {
         if (typeof root.Iterator === 'undefined') {
           root.Iterator = function Iterator() {};
+        }
+        if (typeof root.Promise.withResolvers !== 'function') {
+          root.Promise.withResolvers = function () {
+            var resolve, reject;
+            var promise = new this(function (res, rej) { resolve = res; reject = rej; });
+            return { promise: promise, resolve: resolve, reject: reject };
+          };
         }
       })(typeof self !== 'undefined' ? self : this);
     </script>

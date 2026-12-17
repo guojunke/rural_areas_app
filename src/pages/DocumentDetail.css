@@ -5,7 +5,7 @@
 
 /* 查看优先：预览紧跟页头、占满可用视口高度，PDF 内容在阅读器内部滚动翻页 */
 .document-preview__viewer {
-  height: min(78vh, 900px);
+  height: min(calc(var(--app-vh, 100vh) * 0.78), 900px);
   min-height: 380px;
   border: 0;
   border-radius: 0;
@@ -174,6 +174,6 @@
 }
 
 @media (max-width: 600px) {
-  .document-preview__viewer { height: min(74vh, 660px); min-height: 320px; }
+  .document-preview__viewer { height: min(calc(var(--app-vh, 100vh) * 0.74), 660px); min-height: 320px; }
   .document-preview__actions { gap: var(--space-1); }
 }

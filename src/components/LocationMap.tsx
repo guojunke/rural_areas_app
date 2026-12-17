@@ -21,8 +21,6 @@ type LocationMapProps = {
   zoom?: number
   /** 初始化后是否自动定位到设备当前位置 */
   autoLocate?: boolean
-  /** 定位后是否在东侧 500 米补充演示星标（首页保留，详情页关闭） */
-  showNearbyStar?: boolean
   showLocateControl?: boolean
   onLocate?: (position: GeoPosition) => void
   compact?: boolean
@@ -50,27 +48,6 @@ function collectPoints(): MapPoint[] {
   return [...points.values()]
 }
 
-/** 沿指定方位计算地表距离后的经纬度坐标 */
-function offsetCoordinates(lng: number, lat: number, distanceMeters: number, bearingDegrees: number): [number, number] {
-  const earthRadius = 6_371_008.8
-  const toRadians = (degrees: number) => degrees * Math.PI / 180
-  const toDegrees = (radians: number) => radians * 180 / Math.PI
-  const startLat = toRadians(lat)
-  const startLng = toRadians(lng)
-  const bearing = toRadians(bearingDegrees)
-  const angularDistance = distanceMeters / earthRadius
-  const targetLat = Math.asin(
-    Math.sin(startLat) * Math.cos(angularDistance)
-      + Math.cos(startLat) * Math.sin(angularDistance) * Math.cos(bearing),
-  )
-  const targetLng = startLng + Math.atan2(
-    Math.sin(bearing) * Math.sin(angularDistance) * Math.cos(startLat),
-    Math.cos(angularDistance) - Math.sin(startLat) * Math.sin(targetLat),
-  )
-
-  return [toDegrees(targetLng), toDegrees(targetLat)]
-}
-
 /** 红色五角星 SVG marker */
 const STAR_ICON = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24">
@@ -84,7 +61,6 @@ export default function LocationMap({
   center,
   zoom,
   autoLocate = true,
-  showNearbyStar = true,
   showLocateControl = true,
   onLocate,
   compact = false,
@@ -93,7 +69,6 @@ export default function LocationMap({
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<any>(null)
   const geolocationRef = useRef<any>(null)
-  const nearbyStarRef = useRef<any>(null)
   const infoWindowRef = useRef<any>(null)
   /** 点位标记按 id 复用：目录刷新只增删差异点，绝不重建地图实例 */
   const markersRef = useRef<Map<string, any>>(new Map())
@@ -137,24 +112,6 @@ export default function LocationMap({
           map.setCenter([position.lng, position.lat])
           map.setZoom(14)
           onLocate?.({ lng: position.lng, lat: position.lat })
-          nearbyStarRef.current?.setMap(null)
-          nearbyStarRef.current = null
-          if (!showNearbyStar) return
-          const nearbyPosition = offsetCoordinates(position.lng, position.lat, 500, 90)
-          const markerSize = 20
-          const nearbyStar = new window.AMap.Marker({
-            position: nearbyPosition,
-            map,
-            zIndex: 200,
-            offset: new window.AMap.Pixel(-markerSize / 2, -markerSize / 2),
-            icon: new window.AMap.Icon({
-              size: new window.AMap.Size(markerSize, markerSize),
-              image: STAR_ICON,
-              imageSize: new window.AMap.Size(markerSize, markerSize),
-            }),
-            title: '距当前位置东侧约500米',
-          })
-          nearbyStarRef.current = nearbyStar
         } catch {
           // 第三方 SDK 在地图销毁期抛出的异常不应冒泡成未处理的 Promise rejection
         }
@@ -162,7 +119,7 @@ export default function LocationMap({
     } catch {
       if (mapRef.current === map) setLocating(false)
     }
-  }, [showNearbyStar, onLocate])
+  }, [onLocate])
 
   // 进入可视区域才初始化地图
   useEffect(() => {
@@ -217,8 +174,6 @@ export default function LocationMap({
 
     return () => {
       cancelled = true
-      nearbyStarRef.current?.setMap(null)
-      nearbyStarRef.current = null
       markers.clear()
       infoWindowRefLocal.current = null
       try { mapRef.current?.destroy?.() } catch { /* SDK 销毁期内部异常不应冒泡 */ }

@@ -18,7 +18,8 @@ html {
 
 body {
   margin: 0;
-  min-width: 320px;
+  /* 系统「显示大小」放大后 CSS 视口可能只有 250px 左右，不能再按 320 兜底，否则整页横向溢出。 */
+  min-width: 240px;
   color: var(--color-text);
   background: var(--color-bg);
   font-family: var(--font-body);

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import * as pdfjsLib from 'pdfjs-dist'
-import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
+// 必须用 legacy 构建：通用构建依赖 Promise.try / URL.parse / Math.sumPrecise /
+// Uint8Array.fromBase64 等新 API，旧版 Android WebView 一运行就崩；legacy 内置 core-js 垫片。
+import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs'
+import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
 import QuickIcon from './QuickIcon'
 import MediaLightbox from './MediaLightbox'
 import type { MediaItem } from './media'
@@ -8,7 +10,7 @@ import { downloadKnowledgeAttachment, type KnowledgeAttachment, type KnowledgeKi
 import './DocumentViewer.css'
 
 // Vite 会把它打包成独立 worker；PDF 解析放到 worker，避免滚动时卡主线程
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString()
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/legacy/build/pdf.worker.min.mjs', import.meta.url).toString()
 
 type ViewerKind = 'pdf' | 'image' | 'other'
 
@@ -29,6 +31,11 @@ function viewerKindOf(attachment: KnowledgeAttachment): ViewerKind {
 }
 
 const clampZoom = (value: number): number => Math.min(2.5, Math.max(0.5, Math.round(value * 100) / 100))
+
+/** 清空滚动容器；不用 replaceChildren，兼容更老的 WebView */
+function clearPages(container: HTMLElement): void {
+  while (container.firstChild) container.removeChild(container.firstChild)
+}
 
 /** PDF 沿用 pdfjs 逐页渲染；图片复用 MediaLightbox 全屏看图；其余格式只给下载引导 */
 export default function DocumentViewer({
@@ -54,7 +61,15 @@ export default function DocumentViewer({
   useEffect(() => {
     if (viewerKind !== 'pdf' || !pdfStarted) return
     let cancelled = false
-    const task = pdfjsLib.getDocument({ url: attachment.url })
+    let task: PDFDocumentLoadingTask
+    try {
+      // getDocument 的同步部分会访问新 API（如 Promise.withResolvers），失败时必须就地兜底；
+      // 若让异常从 effect 冒泡，React Router 会把整条路由替换成「页面暂时打不开」。
+      task = pdfjsLib.getDocument({ url: attachment.url })
+    } catch {
+      setError('PDF 加载失败，请下载后查看')
+      return
+    }
     task.promise.then((doc) => {
       if (cancelled) { void task.destroy(); return }
       setPdf(doc)
@@ -80,42 +95,48 @@ export default function DocumentViewer({
     const tasks: RenderTask[] = []
     renderTasks.current = tasks
     pageRefs.current = []
-    container.replaceChildren()
+    clearPages(container)
     setRendering(true)
 
     const draw = async (): Promise<void> => {
-      const availableWidth = Math.max(260, container.clientWidth - 32)
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
-      for (let number = 1; number <= pdf.numPages; number += 1) {
-        if (cancelled) return
-        const page = await pdf.getPage(number)
-        if (cancelled) return
-        const width = page.getViewport({ scale: 1 }).width
-        const viewport = page.getViewport({ scale: (availableWidth / width) * zoom * dpr })
-        const holder = document.createElement('div')
-        holder.className = 'doc-viewer__page'
-        const canvas = document.createElement('canvas')
-        canvas.width = Math.floor(viewport.width)
-        canvas.height = Math.floor(viewport.height)
-        canvas.style.width = `${Math.floor(viewport.width / dpr)}px`
-        canvas.style.height = `${Math.floor(viewport.height / dpr)}px`
-        const label = document.createElement('span')
-        label.className = 'doc-viewer__page-no'
-        label.textContent = String(number)
-        holder.append(canvas, label)
-        container.appendChild(holder)
-        pageRefs.current.push(holder)
-        const task = page.render({ canvas, viewport })
-        tasks.push(task)
-        await task.promise.catch(() => { /* 取消渲染时忽略 */ })
+      try {
+        const availableWidth = Math.max(260, container.clientWidth - 32)
+        const dpr = Math.min(window.devicePixelRatio || 1, 2)
+        for (let number = 1; number <= pdf.numPages; number += 1) {
+          if (cancelled) return
+          const page = await pdf.getPage(number)
+          if (cancelled) return
+          const width = page.getViewport({ scale: 1 }).width
+          const viewport = page.getViewport({ scale: (availableWidth / width) * zoom * dpr })
+          const holder = document.createElement('div')
+          holder.className = 'doc-viewer__page'
+          const canvas = document.createElement('canvas')
+          canvas.width = Math.floor(viewport.width)
+          canvas.height = Math.floor(viewport.height)
+          canvas.style.width = `${Math.floor(viewport.width / dpr)}px`
+          canvas.style.height = `${Math.floor(viewport.height / dpr)}px`
+          const label = document.createElement('span')
+          label.className = 'doc-viewer__page-no'
+          label.textContent = String(number)
+          holder.append(canvas, label)
+          container.appendChild(holder)
+          pageRefs.current.push(holder)
+          const task = page.render({ canvas, viewport })
+          tasks.push(task)
+          await task.promise.catch(() => { /* 取消渲染时忽略 */ })
+        }
+      } catch {
+        // 旧 WebView 缺 API / 页面异常时只在预览区提示，不把整页交给路由错误边界
+        if (!cancelled) setError('PDF 渲染失败，请下载后查看')
+      } finally {
+        if (!cancelled) setRendering(false)
       }
-      if (!cancelled) setRendering(false)
     }
     void draw()
     return () => {
       cancelled = true
       tasks.forEach((task) => { try { task.cancel() } catch { /* 已结束 */ } })
-      container.replaceChildren()
+      clearPages(container)
       pageRefs.current = []
     }
   }, [immersive, pdf, zoom, viewerKind])
