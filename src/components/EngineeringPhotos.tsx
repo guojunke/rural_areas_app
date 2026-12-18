@@ -125,6 +125,8 @@ export default function EngineeringPhotos({ engineering }: { engineering: Projec
                   alt: `${engineering.name} · ${image.name}`,
                   businessType: 'project_type_icon',
                   businessId: engineering.id,
+                  // /file/download?fileName= 地址推断不出真实文件名，显式传入供下载使用
+                  fileName: image.name,
                 })}
               >
                 <img src={image.url} alt="" loading="lazy" onError={handleImageError} />

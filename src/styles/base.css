@@ -18,6 +18,9 @@ html {
 
 body {
   margin: 0;
+  /* 顶部安全区：index.html 实测写入（通常为 0）。当 WebView 画到状态栏（电量/Wi-Fi/信号）
+     下面时整体下移内容，避免页头被系统图标压住；--app-vh 已同步扣除了这段高度。 */
+  padding-top: var(--app-safe-top, 0px);
   /* 系统「显示大小」放大后 CSS 视口可能只有 250px 左右，不能再按 320 兜底，否则整页横向溢出。 */
   min-width: 240px;
   color: var(--color-text);
@@ -55,6 +58,21 @@ body::after {
 #root {
   position: relative;
   z-index: 2;
+}
+
+/* 顶部安全区垫层：页面滚动经过状态栏下方时挡住正文，避免文字从电量/Wi-Fi/信号图标后透出。
+   只占顶部 safeTop 高度且 pointer-events:none；层级低于页内弹窗/全屏预览（z-index >= 1000），
+   安全区为 0 时高度为 0 不产生任何影响。 */
+#root::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  height: var(--app-safe-top, 0px);
+  background: var(--color-bg);
+  pointer-events: none;
 }
 
 h1,

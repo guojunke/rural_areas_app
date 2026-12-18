@@ -10,9 +10,11 @@ import NodeApprovalFlow from '../components/NodeApprovalFlow'
 import QuickIcon from '../components/QuickIcon'
 import LocationMap, { type MapPoint } from '../components/LocationMap'
 import EngineeringPhotos from '../components/EngineeringPhotos'
+import MediaLightbox from '../components/MediaLightbox'
+import type { MediaItem } from '../components/media'
 import { useAuth } from '../context/auth-context'
 import { DB_DATA, alive, byField } from '../constant/rural_areas-data'
-import { ENGINEERING_TYPE_LABELS, engineeringTypeLabel } from '../constant/business'
+import { assetUrl, ENGINEERING_TYPE_LABELS, engineeringTypeLabel } from '../constant/business'
 import { amapNavigationUrl, getCurrentPosition } from '../services/amap'
 import { engineeringPosition, saveEngineeringPosition, type GeoPosition } from '../services/position'
 import { IMAGE_KIND_LABELS } from '../services/engineeringImages'
@@ -36,6 +38,8 @@ type ResourceRow = {
   file_size?: number | null
   content_type?: string | null
   image_kind?: 'environment' | 'drawing' | 'icon' | null
+  /** file_attachment 的下载地址（免鉴权），图片分组用它做缩略图与全屏预览 */
+  stored_path?: string | null
 }
 
 type Notice = { text: string; ok: boolean }
@@ -51,6 +55,61 @@ type EngineeringForm = {
 }
 
 const TYPE_OPTIONS = Object.entries(ENGINEERING_TYPE_LABELS)
+
+/**
+ * 资料页「工程图片」：缩略图网格 + 复用全屏看图组件。
+ * 地址直接取目录数据的 stored_path（/file/download 免鉴权），与概览页
+ * EngineeringPhotos 同源；只在本组件内持有预览态，切走页签即自动关闭。
+ */
+function EngineeringResourceImages({ rows, engineeringId, engineeringName }: {
+  rows: ResourceRow[]
+  engineeringId: number
+  engineeringName: string
+}) {
+  const [preview, setPreview] = useState<MediaItem | null>(null)
+  const [failed, setFailed] = useState<Record<number, boolean>>({})
+
+  if (rows.length === 0) return <EmptyState title="暂无数据" compact icon="notice" />
+
+  return (
+    <>
+      <ul className="eng-resource-images">
+        {rows.map((row) => {
+          const fileName = row.file_name ?? '未命名'
+          const label = row.image_kind ? IMAGE_KIND_LABELS[row.image_kind] : '服务器图片'
+          const url = row.stored_path ? assetUrl(row.stored_path) : ''
+          return (
+            <li className="eng-resource-images__item" key={row.id}>
+              <button
+                type="button"
+                className={`eng-resource-images__thumb${failed[row.id] ? ' is-failed' : ''}`}
+                aria-label={`查看图片：${label} · ${fileName}`}
+                title="点击全屏查看"
+                onClick={() => setPreview({
+                  url,
+                  kind: 'image',
+                  alt: `${engineeringName} · ${label}`,
+                  businessType: 'project_type_icon',
+                  businessId: engineeringId,
+                  fileName,
+                })}
+              >
+                <img
+                  src={url}
+                  alt=""
+                  loading="lazy"
+                  onError={() => setFailed((current) => ({ ...current, [row.id]: true }))}
+                />
+              </button>
+              <span className="eng-resource-images__caption" title={fileName}>{label}</span>
+            </li>
+          )
+        })}
+      </ul>
+      {preview && <MediaLightbox item={preview} onClose={() => setPreview(null)} />}
+    </>
+  )
+}
 
 function formatPosition(position: GeoPosition): string {
   return `经度 ${position.lng.toFixed(6)}，纬度 ${position.lat.toFixed(6)}`
@@ -139,12 +198,14 @@ export default function EngineeringDetail() {
     ]
 
   const documents = byField(DB_DATA.tender_data, 'tender_id', engineering.tender_id).filter((row) => row.is_deleted !== 1)
+  // 与 listEngineeringImages 同源同规则：只取该工程量绑定的图片附件，
+  // 避免把非图片附件混进缩略图网格导致预览失败
   const attachments = byField(DB_DATA.file_attachment, 'business_id', engineering.id)
-    .filter((row) => row.business_type === 'project_type_icon')
+    .filter((row) => row.business_type === 'project_type_icon' && /^image\//i.test(row.content_type ?? ''))
 
   const resourceGroups = [
-    { label: '关联资料', rows: documents as ResourceRow[] },
-    { label: '工程图片', rows: attachments as ResourceRow[] },
+    { label: '关联资料', rows: documents as ResourceRow[], images: false },
+    { label: '工程图片', rows: attachments as ResourceRow[], images: true },
   ]
   const resourceTotal = resourceGroups.reduce((sum, group) => sum + group.rows.length, 0)
 
@@ -340,7 +401,15 @@ export default function EngineeringDetail() {
           {resourceGroups.map((group) => (
             <section key={group.label}>
               <h3>{group.label}<span className="tabular">{group.rows.length}</span></h3>
-              {renderRows(group.rows)}
+              {group.images
+                ? (
+                  <EngineeringResourceImages
+                    rows={group.rows}
+                    engineeringId={engineering.id}
+                    engineeringName={engineering.name}
+                  />
+                )
+                : renderRows(group.rows)}
             </section>
           ))}
         </div>

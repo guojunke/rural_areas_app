@@ -2,7 +2,8 @@
 
 .home-header {
   position: sticky;
-  top: 0;
+  /* 顶部安全区（状态栏与 WebView 重叠时 > 0），滚动时头部停在系统状态栏下方 */
+  top: var(--app-safe-top, 0px);
   z-index: 10;
   padding-block: var(--space-2);
   border-bottom: 1px solid var(--color-border);

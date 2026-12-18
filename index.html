@@ -6,7 +6,9 @@
     <!-- 安卓 WebView 下 user-scalable=no / maximum-scale=1.0 会让部分厂商内核算错 layout viewport，
          而 height=device-height 在系统「显示大小/字体缩放」放大时也会把布局视口高度算小（登录页只占半屏、
          触发矮视口断点）。这里用标准 viewport，缩放交给原生 setSupportZoom(false) 控制。 -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- viewport-fit=cover：让 env(safe-area-inset-top) 可用，用于判断内容是否被状态栏覆盖。
+         不写 user-scalable=no / height=device-height（旧 WebView 会算错视口，见下方脚本注释）。 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="泌阳项目信息服务平台，集中呈现项目、标段、公告与政策规范信息。" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -19,26 +21,88 @@
   <body>
     <div id="root"></div>
     <!-- 视口高度变量：安卓 WebView / 系统缩放场景下 100vh 偶发偏小，用实测可视高度写入 --app-vh，
-         CSS 统一用 var(--app-vh, 100vh) 兜底。放 body 顶部确保首屏绘制前生效。 -->
+         CSS 统一用 var(--app-vh, 100vh) 兜底。放 body 顶部确保首屏绘制前生效。
+         --app-safe-top：当前容器若让网页画到状态栏（电量/Wi-Fi/信号）下面（边到边/沉浸式 WebView），
+         写入需要让出的顶部高度，页面整体下移并同步从 --app-vh 中扣除；正常浏览器 / 已避让的壳为 0。 -->
     <script>
       (function () {
-        function setAppVh() {
+        var root = document.documentElement
+
+        /* 判断顶部安全区高度（CSS px），按可信度依次取第一个可用来源：
+           1) 可选原生桥 BiyangBridge.getSafeAreaTop()：壳上报的「状态栏与 WebView 重叠高度」，
+              已避让时为 0（返回数字即以它为准，不再叠加其它来源，避免双重留白）；
+           2) env(safe-area-inset-top)：新内核 WebView / PWA 可拿到状态栏高度；
+           3) 老内核兜底：Android WebView 且视口高度≈屏幕高度（铺满整屏、状态栏未避让）时按 24dp 估算。 */
+        function bridgeSafeTop() {
+          try {
+            var bridge = window.BiyangBridge
+            if (bridge && typeof bridge.getSafeAreaTop === 'function') {
+              var value = Number(bridge.getSafeAreaTop())
+              if (isFinite(value)) return Math.max(0, Math.round(value))
+            }
+          } catch (e) {
+            /* 原生桥异常时继续尝试其它来源 */
+          }
+          return null
+        }
+
+        function envSafeTop() {
+          if (!document.body) return 0
+          var probe = document.createElement('div')
+          probe.setAttribute('aria-hidden', 'true')
+          probe.style.cssText =
+            'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none'
+          // 不支持 env() 的旧内核会忽略赋值，再退回 iOS 11.1 的 constant()
+          probe.style.paddingTop = 'env(safe-area-inset-top, 0px)'
+          if (!probe.style.paddingTop) probe.style.paddingTop = 'constant(safe-area-inset-top, 0px)'
+          document.body.appendChild(probe)
+          var value = parseFloat(window.getComputedStyle(probe).paddingTop) || 0
+          probe.parentNode.removeChild(probe)
+          return value > 0 ? Math.round(value) : 0
+        }
+
+        function webViewFallbackTop() {
+          var ua = navigator.userAgent || ''
+          if (!/Android/i.test(ua)) return 0
+          // 安卓 WebView UA 带 "; wv)"；页面被壳注入原生桥也视为 WebView
+          if (!/\bwv\b/i.test(ua) && !window.BiyangBridge) return 0
+          var screenH = window.screen && window.screen.height ? window.screen.height : 0
+          var innerH = window.innerHeight || document.documentElement.clientHeight || 0
+          if (!screenH || !innerH) return 0
+          // 视口明显矮于屏幕 → 状态栏/导航栏已经占位，无需再留白
+          if (screenH - innerH > 4) return 0
+          // 拿不到状态栏精确高度，按安卓通用 24dp 估算（CSS px ≈ dp）
+          return 24
+        }
+
+        function detectSafeTop() {
+          var fromBridge = bridgeSafeTop()
+          if (fromBridge !== null) return fromBridge
+          var fromEnv = envSafeTop()
+          if (fromEnv > 0) return fromEnv
+          return webViewFallbackTop()
+        }
+
+        function setAppLayout() {
+          var safeTop = detectSafeTop()
+          root.style.setProperty('--app-safe-top', safeTop + 'px')
           var vv = window.visualViewport
           var h = Math.max(
             window.innerHeight || 0,
             document.documentElement.clientHeight || 0,
             vv ? vv.height : 0
           )
-          if (h > 0) document.documentElement.style.setProperty('--app-vh', h + 'px')
+          // 顶部已让出 safeTop，可视高度同步扣除，保证满屏页（var(--app-vh)）不出现多余滚动
+          if (h > 0) root.style.setProperty('--app-vh', Math.max(0, h - safeTop) + 'px')
         }
-        setAppVh()
+        setAppLayout()
         // 安卓 WebView 首帧视口高度可能尚未稳定，加载后再同步几次
-        window.addEventListener('resize', setAppVh)
-        window.addEventListener('orientationchange', setAppVh)
-        window.addEventListener('load', setAppVh)
-        if (window.visualViewport) window.visualViewport.addEventListener('resize', setAppVh)
-        requestAnimationFrame(setAppVh)
-        setTimeout(setAppVh, 250)
+        window.addEventListener('resize', setAppLayout)
+        window.addEventListener('orientationchange', setAppLayout)
+        window.addEventListener('load', setAppLayout)
+        if (window.visualViewport) window.visualViewport.addEventListener('resize', setAppLayout)
+        requestAnimationFrame(setAppLayout)
+        setTimeout(setAppLayout, 250)
       })()
     </script>
     <!-- 旧版 Android WebView 缺少 pdfjs-dist 6 依赖的新 API：没有全局 Iterator（模块求值时访问

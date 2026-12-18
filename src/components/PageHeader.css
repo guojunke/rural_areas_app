@@ -10,7 +10,8 @@
 /* 页头条：铺满视口但内容仍与 .shell 对齐；用户入口独立成列，不参与面包屑折行 */
 .page-header__bar {
   position: sticky;
-  top: 0;
+  /* 粘性定位相对视口，需加上顶部安全区，滚动时页头不会滑进状态栏下面 */
+  top: var(--app-safe-top, 0px);
   z-index: 20;
   display: flex;
   align-items: center;
