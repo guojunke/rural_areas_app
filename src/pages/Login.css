@@ -85,7 +85,7 @@
 }
 
 .login-showcase__title {
-  margin-block: clamp(14px, 2.2vh, 22px);
+  margin-block: clamp(14px, calc(var(--app-vh, 100vh) * 0.022), 22px);
   font-family: var(--font-display);
   font-size: clamp(1.9rem, 3.5vw, 2.9rem);
   font-weight: 700;
@@ -103,7 +103,7 @@
 }
 
 .login-showcase__meta {
-  margin-top: clamp(22px, 4vh, 36px);
+  margin-top: clamp(22px, calc(var(--app-vh, 100vh) * 0.04), 36px);
   border-top: 1px solid var(--banner-rule);
 }
 
@@ -295,7 +295,11 @@
   }
 }
 
-/* 手机：单栏，顶部主题色横幅舒展，白色登录板圆角叠接在横幅下沿 */
+/* 手机：单栏，顶部主题色横幅舒展，白色登录板圆角叠接在横幅下沿。
+   所有 vh 都换成 JS 实测的 --app-vh：部分安卓 WebView 会把 vh / @media (max-height)
+   算成远小于实际的值（如实际 729px 按 440px 匹配），导致横幅压扁、白板拉高后内容居中留大片空白。
+   矮屏分级改用 index.html 写入的 html[data-app-h700/h520/h440/tall600]（与 --app-vh 同源、
+   用 :where() 保持原有选择器优先级），不用 CSS @media (max-height)。 */
 @media (max-width: 720px) {
   .login-page {
     padding: var(--space-2);
@@ -312,13 +316,13 @@
 
   .login-showcase__banner.contour-banner {
     flex: none;
-    height: clamp(220px, 36vh, 330px);
+    height: clamp(220px, calc(var(--app-vh, 100vh) * 0.36), 330px);
     min-height: 0;
   }
 
   .login-showcase__banner .contour-banner__content {
     justify-content: center;
-    padding: clamp(16px, 2.6vh, 24px) clamp(20px, 5.4vw, 30px) calc(clamp(16px, 2.6vh, 24px) + 16px);
+    padding: clamp(16px, calc(var(--app-vh, 100vh) * 0.026), 24px) clamp(20px, 5.4vw, 30px) calc(clamp(16px, calc(var(--app-vh, 100vh) * 0.026), 24px) + 16px);
   }
 
   .login-showcase__copy {
@@ -344,7 +348,7 @@
     z-index: 1;
     justify-content: center;
     margin-top: -18px;
-    padding: clamp(22px, 3.4vh, 36px) clamp(18px, 5.5vw, 28px);
+    padding: clamp(22px, calc(var(--app-vh, 100vh) * 0.034), 36px) clamp(18px, 5.5vw, 28px);
     border-radius: 22px 22px 0 0;
     background:
       radial-gradient(120% 50% at 100% 0%, var(--color-glow) 0%, var(--color-glow-clear) 60%),
@@ -369,42 +373,42 @@
   }
 }
 
-/* 矮屏手机：压缩横幅与间距，保证登录按钮和脚注首屏可见 */
-@media (max-width: 720px) and (max-height: 700px) {
-  .login-showcase__banner.contour-banner {
-    height: clamp(160px, 27vh, 200px);
-  }
+/* 矮屏手机：压缩横幅与间距，保证登录按钮和脚注首屏可见（真实可用高度 ≤ 700 时生效） */
+@media (max-width: 720px) {
+:where(html[data-app-h700]) .login-showcase__banner.contour-banner {
+  height: clamp(160px, calc(var(--app-vh, 100vh) * 0.27), 200px);
+}
 
-  .login-showcase__banner .contour-banner__content {
-    padding-top: 14px;
-    padding-bottom: 28px;
-  }
+:where(html[data-app-h700]) .login-showcase__banner .contour-banner__content {
+  padding-top: 14px;
+  padding-bottom: 28px;
+}
 
-  .login-showcase__title {
-    margin-block: 6px 0;
-    font-size: clamp(1.3rem, 5.8vw, 1.7rem);
-  }
+:where(html[data-app-h700]) .login-showcase__title {
+  margin-block: 6px 0;
+  font-size: clamp(1.3rem, 5.8vw, 1.7rem);
+}
 
-  .login-panel {
-    padding-block: clamp(12px, 2.4vh, 20px);
-  }
+:where(html[data-app-h700]) .login-panel {
+  padding-block: clamp(12px, calc(var(--app-vh, 100vh) * 0.024), 20px);
+}
 
-  .login-panel__top {
-    margin-bottom: 8px;
-  }
+:where(html[data-app-h700]) .login-panel__top {
+  margin-bottom: 8px;
+}
 
-  .login-card .field {
-    margin-bottom: 6px;
-  }
+:where(html[data-app-h700]) .login-card .field {
+  margin-bottom: 6px;
+}
 
-  .login-card .field__label {
-    margin-bottom: 4px;
-  }
+:where(html[data-app-h700]) .login-card .field__label {
+  margin-bottom: 4px;
+}
 
-  .login-card__footnote {
-    margin-top: 8px;
-    padding-top: 6px;
-  }
+:where(html[data-app-h700]) .login-card__footnote {
+  margin-top: 8px;
+  padding-top: 6px;
+}
 }
 
 /* 系统「显示大小 / 字体缩放」放大后 CSS 视口可能只有 250~350px：收紧字号与内边距 */
@@ -419,7 +423,7 @@
   }
 
   .login-showcase__banner.contour-banner {
-    height: clamp(160px, 33vh, 250px);
+    height: clamp(160px, calc(var(--app-vh, 100vh) * 0.33), 250px);
   }
 
   .login-showcase__banner .contour-banner__content {
@@ -499,240 +503,237 @@
 }
 
 /* 窄屏但高度尚可（如 327x667 缩放手机）：横幅再舒展一些，压缩白板上下空白 */
-@media (max-width: 350px) and (min-height: 600px) {
-  .login-showcase__banner.contour-banner {
-    height: clamp(200px, 38vh, 270px);
+@media (max-width: 350px) {
+  :where(html[data-app-tall600]) .login-showcase__banner.contour-banner {
+    height: clamp(200px, calc(var(--app-vh, 100vh) * 0.38), 270px);
   }
 }
 
 /* 竖屏极矮（系统缩放很重 / 横屏窄屏）：保留横幅与描述文案，压缩间距但不留大片空白 */
-@media (max-height: 520px) {
-  .login-showcase__banner.contour-banner {
-    height: clamp(150px, 32vh, 190px);
-  }
-
-  .login-showcase__banner .contour-banner__content {
-    padding: 10px 14px 20px;
-  }
-
-  .login-showcase__copy .eyebrow {
-    gap: 6px;
-    padding: 3px 9px;
-    font-size: 9px;
-    letter-spacing: 0.12em;
-  }
-
-  .login-showcase__title {
-    margin-block: 4px 2px;
-    font-size: clamp(1.05rem, 4.6vw, 1.35rem);
-    line-height: 1.25;
-  }
-
-  .login-showcase__desc {
-    font-size: var(--type-2xs);
-    line-height: 1.55;
-  }
-
-  .login-showcase__meta {
-    display: none;
-  }
-
-  .login-panel {
-    margin-top: -12px;
-    padding: 12px 14px;
-  }
-
-  .login-panel__top {
-    margin-bottom: 8px;
-  }
-
-  .login-panel__title {
-    margin-block: 2px;
-    font-size: 1.2rem;
-  }
-
-  .login-panel__hint {
-    font-size: var(--type-2xs);
-  }
-
-  .login-card .field {
-    margin-bottom: 8px;
-  }
-
-  .login-card .field__label {
-    margin-bottom: 4px;
-  }
-
-  .login-card .field__control {
-    min-height: 42px;
-  }
-
-  .login-submit {
-    min-height: 42px;
-  }
-
-  .login-card__footnote {
-    margin-top: 6px;
-    padding-top: 5px;
-  }
+:where(html[data-app-h520]) .login-showcase__banner.contour-banner {
+  height: clamp(150px, calc(var(--app-vh, 100vh) * 0.32), 190px);
 }
 
-/* 极矮：只压缩间距，不隐藏内容 */
-@media (max-height: 440px) {
-  .login-showcase__banner.contour-banner {
-    height: clamp(96px, 24vh, 126px);
-  }
+:where(html[data-app-h520]) .login-showcase__banner .contour-banner__content {
+  padding: 10px 14px 20px;
+}
 
-  .login-showcase__banner .contour-banner__content {
-    padding: 10px 12px 18px;
-  }
+:where(html[data-app-h520]) .login-showcase__copy .eyebrow {
+  gap: 6px;
+  padding: 3px 9px;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+}
 
-  .login-showcase__desc {
-    display: none;
-  }
+:where(html[data-app-h520]) .login-showcase__title {
+  margin-block: 4px 2px;
+  font-size: clamp(1.05rem, 4.6vw, 1.35rem);
+  line-height: 1.25;
+}
 
-  .login-showcase__title {
-    margin-block: 2px 0;
-    font-size: clamp(0.95rem, 4.2vw, 1.2rem);
-  }
+:where(html[data-app-h520]) .login-showcase__desc {
+  font-size: var(--type-2xs);
+  line-height: 1.55;
+}
 
-  .login-panel {
-    margin-top: -10px;
-    padding: 10px 12px;
-  }
+:where(html[data-app-h520]) .login-showcase__meta {
+  display: none;
+}
 
-  .login-panel__top {
-    margin-bottom: 8px;
-  }
+:where(html[data-app-h520]) .login-panel {
+  margin-top: -12px;
+  padding: 12px 14px;
+}
 
-  .login-panel__title {
-    font-size: 1.1rem;
-  }
+:where(html[data-app-h520]) .login-panel__top {
+  margin-bottom: 8px;
+}
 
-  .login-card .field {
-    margin-bottom: 6px;
-  }
+:where(html[data-app-h520]) .login-panel__title {
+  margin-block: 2px;
+  font-size: 1.2rem;
+}
 
-  .login-card .field__label {
-    margin-bottom: 3px;
-  }
+:where(html[data-app-h520]) .login-panel__hint {
+  font-size: var(--type-2xs);
+}
 
-  .login-card .field__control {
-    min-height: 38px;
-  }
+:where(html[data-app-h520]) .login-card .field {
+  margin-bottom: 8px;
+}
 
-  .login-submit {
-    min-height: 38px;
-  }
+:where(html[data-app-h520]) .login-card .field__label {
+  margin-bottom: 4px;
+}
 
-  .login-card__footnote {
-    margin-top: 6px;
-    padding-top: 5px;
-  }
+:where(html[data-app-h520]) .login-card .field__control {
+  min-height: 42px;
+}
+
+:where(html[data-app-h520]) .login-submit {
+  min-height: 42px;
+}
+
+:where(html[data-app-h520]) .login-card__footnote {
+  margin-top: 6px;
+  padding-top: 5px;
+}
+
+/* 极矮：只压缩间距，不隐藏内容（真实可用高度 ≤ 440 时生效） */
+:where(html[data-app-h440]) .login-showcase__banner.contour-banner {
+  height: clamp(96px, calc(var(--app-vh, 100vh) * 0.24), 126px);
+}
+
+:where(html[data-app-h440]) .login-showcase__banner .contour-banner__content {
+  padding: 10px 12px 18px;
+}
+
+:where(html[data-app-h440]) .login-showcase__desc {
+  display: none;
+}
+
+:where(html[data-app-h440]) .login-showcase__title {
+  margin-block: 2px 0;
+  font-size: clamp(0.95rem, 4.2vw, 1.2rem);
+}
+
+:where(html[data-app-h440]) .login-panel {
+  margin-top: -10px;
+  padding: 10px 12px;
+}
+
+:where(html[data-app-h440]) .login-panel__top {
+  margin-bottom: 8px;
+}
+
+:where(html[data-app-h440]) .login-panel__title {
+  font-size: 1.1rem;
+}
+
+:where(html[data-app-h440]) .login-card .field {
+  margin-bottom: 6px;
+}
+
+:where(html[data-app-h440]) .login-card .field__label {
+  margin-bottom: 3px;
+}
+
+:where(html[data-app-h440]) .login-card .field__control {
+  min-height: 38px;
+}
+
+:where(html[data-app-h440]) .login-submit {
+  min-height: 38px;
+}
+
+:where(html[data-app-h440]) .login-card__footnote {
+  margin-top: 6px;
+  padding-top: 5px;
 }
 
 /* 横屏手机（844x390 / 800x360 / 667x375 等）：左右双栏，主题色面板铺满左侧。
-   必须带 min-width:640px：系统缩放后的窄竖屏 WebView 可能误报 orientation:landscape。 */
-@media (max-height: 520px) and (orientation: landscape) and (min-width: 640px) {
-  .login-page {
-    padding: var(--space-2);
-  }
+   必须带 min-width:640px：系统缩放后的窄竖屏 WebView 可能误报 orientation:landscape；
+   矮屏条件用 data-app-h520（JS 实测高度），不用 CSS max-height。 */
+@media (orientation: landscape) and (min-width: 640px) {
+:where(html[data-app-h520]) .login-page {
+  padding: var(--space-2);
+}
 
-  .login-grid {
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    grid-template-rows: minmax(0, 1fr);
-    width: 100%;
-    max-width: none;
-    min-height: calc(var(--app-vh, 100vh) - 2 * var(--space-2));
-    border-radius: 20px;
-  }
+:where(html[data-app-h520]) .login-grid {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  grid-template-rows: minmax(0, 1fr);
+  width: 100%;
+  max-width: none;
+  min-height: calc(var(--app-vh, 100vh) - 2 * var(--space-2));
+  border-radius: 20px;
+}
 
-  .login-showcase__banner.contour-banner {
-    flex: 1;
-    height: auto;
-    min-height: 0;
-  }
+:where(html[data-app-h520]) .login-showcase__banner.contour-banner {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
 
-  .login-showcase__banner .contour-banner__content {
-    justify-content: center;
-    padding: 16px 20px;
-  }
+:where(html[data-app-h520]) .login-showcase__banner .contour-banner__content {
+  justify-content: center;
+  padding: 16px 20px;
+}
 
-  .login-showcase__title {
-    margin-block: 6px 0;
-    font-size: clamp(1rem, 2vw, 1.4rem);
-    line-height: 1.25;
-  }
+:where(html[data-app-h520]) .login-showcase__title {
+  margin-block: 6px 0;
+  font-size: clamp(1rem, 2vw, 1.4rem);
+  line-height: 1.25;
+}
 
-  .login-showcase__desc,
-  .login-showcase__meta {
-    display: none;
-  }
+:where(html[data-app-h520]) .login-showcase__desc,
+:where(html[data-app-h520]) .login-showcase__meta {
+  display: none;
+}
 
-  .login-panel {
-    margin-top: 0;
-    padding: 12px 20px;
-    border-radius: 0;
-    background:
-      radial-gradient(120% 70% at 100% 0%, var(--color-glow) 0%, var(--color-glow-clear) 62%),
-      var(--color-surface);
-    box-shadow: none;
-  }
+:where(html[data-app-h520]) .login-panel {
+  margin-top: 0;
+  padding: 12px 20px;
+  border-radius: 0;
+  background:
+    radial-gradient(120% 70% at 100% 0%, var(--color-glow) 0%, var(--color-glow-clear) 62%),
+    var(--color-surface);
+  box-shadow: none;
+}
 
-  .login-panel__top {
-    margin-bottom: 8px;
-  }
+:where(html[data-app-h520]) .login-panel__top {
+  margin-bottom: 8px;
+}
 
-  .login-panel__eyebrow {
-    font-size: 10px;
-  }
+:where(html[data-app-h520]) .login-panel__eyebrow {
+  font-size: 10px;
+}
 
-  .login-panel__title {
-    margin-block: 2px 0;
-    font-size: 1.15rem;
-  }
+:where(html[data-app-h520]) .login-panel__title {
+  margin-block: 2px 0;
+  font-size: 1.15rem;
+}
 
-  .login-panel__hint {
-    font-size: 11px;
-  }
+:where(html[data-app-h520]) .login-panel__hint {
+  font-size: 11px;
+}
 
-  .login-card {
-    width: min(100%, 340px);
-  }
+:where(html[data-app-h520]) .login-card {
+  width: min(100%, 340px);
+}
 
-  .login-card .field {
-    margin-bottom: 6px;
-  }
+:where(html[data-app-h520]) .login-card .field {
+  margin-bottom: 6px;
+}
 
-  .login-card .field__label {
-    margin-bottom: 3px;
-    font-size: 11px;
-  }
+:where(html[data-app-h520]) .login-card .field__label {
+  margin-bottom: 3px;
+  font-size: 11px;
+}
 
-  .login-card .field__control {
-    min-height: 38px;
-    font-size: 13px;
-  }
+:where(html[data-app-h520]) .login-card .field__control {
+  min-height: 38px;
+  font-size: 13px;
+}
 
-  .login-card .password-wrap .field__control {
-    padding-right: 56px;
-  }
+:where(html[data-app-h520]) .login-card .password-wrap .field__control {
+  padding-right: 56px;
+}
 
-  .login-card .password-toggle {
-    min-height: 34px;
-    font-size: 11px;
-  }
+:where(html[data-app-h520]) .login-card .password-toggle {
+  min-height: 34px;
+  font-size: 11px;
+}
 
-  .login-submit {
-    min-height: 38px;
-    margin-top: 2px;
-    font-size: 13px;
-    letter-spacing: 0.1em;
-  }
+:where(html[data-app-h520]) .login-submit {
+  min-height: 38px;
+  margin-top: 2px;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+}
 
-  .login-card__footnote {
-    margin-top: 6px;
-    padding-top: 5px;
-    font-size: 10px;
-  }
+:where(html[data-app-h520]) .login-card__footnote {
+  margin-top: 6px;
+  padding-top: 5px;
+  font-size: 10px;
+}
 }

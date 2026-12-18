@@ -93,7 +93,16 @@
             vv ? vv.height : 0
           )
           // 顶部已让出 safeTop，可视高度同步扣除，保证满屏页（var(--app-vh)）不出现多余滚动
-          if (h > 0) root.style.setProperty('--app-vh', Math.max(0, h - safeTop) + 'px')
+          var usableH = Math.max(0, h - safeTop)
+          if (h > 0) root.style.setProperty('--app-vh', usableH + 'px')
+          /* 矮屏分级改用 JS 实测高度打标记，不用 CSS @media (max-height)：部分安卓 WebView
+             的 vh / 高度媒体查询会算成比实际小很多（如实际 729px 却按 440px 匹配），
+             会导致登录页横幅被压扁、描述隐藏，而 --app-vh 仍是实际高度 → 白板被拉高后
+             表单居中留出大片空白。标记与 --app-vh 同源，布局和断点始终一致。 */
+          root.toggleAttribute('data-app-h700', h > 0 && usableH <= 700)
+          root.toggleAttribute('data-app-h520', h > 0 && usableH <= 520)
+          root.toggleAttribute('data-app-h440', h > 0 && usableH <= 440)
+          root.toggleAttribute('data-app-tall600', h > 0 && usableH >= 600)
         }
         setAppLayout()
         // 安卓 WebView 首帧视口高度可能尚未稳定，加载后再同步几次
