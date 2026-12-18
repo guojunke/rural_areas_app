@@ -286,7 +286,7 @@ export async function deleteKnowledgeDocument(doc: KnowledgeDocument): Promise<v
 
 declare global {
   interface Window {
-    BiyangBridge?: { downloadImage?: (payload: { url: string; fileName: string }) => void; refresh?: () => void }
+    BiyangBridge?: { downloadImage?: (payload: string) => void; refresh?: () => void }
   }
 }
 
@@ -297,7 +297,7 @@ export type DownloadOutcome = 'saved' | 'opened' | 'failed'
 export async function downloadKnowledgeAttachment(attachment: KnowledgeAttachment): Promise<DownloadOutcome> {
   const fileName = attachment.fileName || 'document.pdf'
   if (typeof window.BiyangBridge?.downloadImage === 'function') {
-    window.BiyangBridge.downloadImage({ url: attachment.url, fileName })
+    window.BiyangBridge.downloadImage(JSON.stringify({ url: attachment.url, fileName }))
     return 'saved'
   }
   try {

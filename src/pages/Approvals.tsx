@@ -84,7 +84,7 @@ export default function Approvals() {
 
   return (
     <main className="shell list-page worklogs-page list-page--viewport approvals-page">
-      <PageHeader title="关键节点审批" eyebrow="审批管理" crumbs={[{ label: '关键节点审批' }]} hideHeading />
+      <PageHeader title="节点审批" eyebrow="审批管理" crumbs={[{ label: '节点审批' }]} hideHeading />
 
       <div className="list-page__scroll">
         <TenderTabs

@@ -214,7 +214,7 @@ export default function ApprovalDetail() {
       <PageHeader
         title="节点审批详情"
         eyebrow="节点审批详情"
-        crumbs={[{ label: '关键节点审批', to: '/approvals' }, { label: detail.nodeName }]}
+        crumbs={[{ label: '节点审批', to: '/approvals' }, { label: detail.nodeName }]}
         hideMeta
         action={
           <Link className="worklog-detail__back" to="/approvals">返回列表</Link>
