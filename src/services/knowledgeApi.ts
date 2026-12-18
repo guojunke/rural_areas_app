@@ -14,7 +14,7 @@
  */
 import { useSyncExternalStore } from 'react'
 import { policyDocuments, standardDocuments, type MockDocument } from '../constant/mockDocuments'
-import { apiFileUrl, apiGet, apiPost, apiUpload, ApiError } from './apiClient'
+import { apiFileUrl, apiGet, apiPost, apiToken, apiUpload, ApiError } from './apiClient'
 
 export type KnowledgeKind = 'policy' | 'standard'
 
@@ -296,14 +296,21 @@ export type DownloadOutcome = 'saved' | 'opened' | 'failed'
 /** 下载附件：后端 /file/download 是 inline，前端用 Blob + a[download] 强制落盘 */
 export async function downloadKnowledgeAttachment(attachment: KnowledgeAttachment): Promise<DownloadOutcome> {
   const fileName = attachment.fileName || 'document.pdf'
+  const token = apiToken()
   if (typeof window.BiyangBridge?.downloadImage === 'function') {
-    window.BiyangBridge.downloadImage(JSON.stringify({ url: attachment.url, fileName }))
+    window.BiyangBridge.downloadImage(JSON.stringify({ url: attachment.url, fileName, token }))
     return 'saved'
   }
   try {
-    const response = await fetch(attachment.url)
+    const headers = new Headers({ Accept: '*/*' })
+    if (token) headers.set('token', token)
+    const response = await fetch(attachment.url, { headers })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    const objectUrl = URL.createObjectURL(await response.blob())
+    const blob = await response.blob()
+    if (/^(application\/json|text\/html)/i.test(blob.type)) {
+      throw new Error('服务器未返回附件文件')
+    }
+    const objectUrl = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = objectUrl
     link.download = fileName

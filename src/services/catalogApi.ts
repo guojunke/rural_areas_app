@@ -52,6 +52,13 @@ type ApiProjectType = {
   environmentImageList?: string[] | null
   /** 设计图纸文件名列表（线上版本新增，本地 ProjectTypeVo 无此字段） */
   drawingImageList?: string[] | null
+  /** 复验报告文件名列表（由 getTendersList 返回） */
+  recheckReportList?: string[] | null
+}
+
+type ApiTenderMaterial = {
+  id: number
+  projectTypeList?: ApiProjectType[] | null
 }
 
 /** 工程量图片来源：现场照片 / 设计图纸 / 定位图标（与后端字段一一对应） */
@@ -278,6 +285,17 @@ export async function loadCatalog(): Promise<CatalogLoadResult> {
 
   const tree = await apiGet<ApiProject[]>('/api/project/getBackendProjectIndex')
   const projects = rowsOf(tree)
+  const tenderMaterials = await safe<ApiTenderMaterial[]>(
+    '工程量资料',
+    apiGet<ApiTenderMaterial[]>('/api/tender/getTendersList'),
+    errors,
+  )
+  const materialByProjectType = new Map<number, ApiProjectType>()
+  for (const tender of rowsOf(tenderMaterials)) {
+    for (const projectType of tender.projectTypeList ?? []) {
+      materialByProjectType.set(projectType.id, projectType)
+    }
+  }
 
   for (const apiProject of projects) {
     const project: ProjectRow = {
@@ -307,6 +325,15 @@ export async function loadCatalog(): Promise<CatalogLoadResult> {
       db.tender.push(tender)
 
       for (const apiType of apiTender.projectTypeList ?? []) {
+        const material = materialByProjectType.get(apiType.id)
+        const environmentImages = [
+          ...(apiType.environmentImageList ?? []),
+          ...(material?.environmentImageList ?? []),
+        ]
+        const drawingImages = [
+          ...(apiType.drawingImageList ?? []),
+          ...(material?.drawingImageList ?? []),
+        ]
         db.project_type.push({
           id: apiType.id,
           project_id: tender.project_id,
@@ -326,8 +353,13 @@ export async function loadCatalog(): Promise<CatalogLoadResult> {
 
         // 整棵树按「项目 → 标段 → 工程量」层级携带图片文件名，绑定到该工程量 id。
         // 只登记文件名与来源分类，URL 统一由 /file/download 免鉴权拼装，不做任何本机缓存。
-        attachments.addAll('project_type_icon', apiType.id, apiType.environmentImageList, '', 'environment')
-        attachments.addAll('project_type_icon', apiType.id, apiType.drawingImageList, '', 'drawing')
+        attachments.addAll('project_type_icon', apiType.id, environmentImages, '', 'environment')
+        attachments.addAll('project_type_icon', apiType.id, drawingImages, '', 'drawing')
+        attachments.addAll(
+          'project_type_recheck_report',
+          apiType.id,
+          material?.recheckReportList ?? apiType.recheckReportList,
+        )
       }
     }
   }

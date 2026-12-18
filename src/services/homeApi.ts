@@ -50,6 +50,9 @@ export type ApiProjectTypeRow = {
   typeName?: string | null
   dimension?: string | null
   longitude?: string | null
+  environmentImageList?: string[] | null
+  drawingImageList?: string[] | null
+  recheckReportList?: string[] | null
 }
 
 /** 标段行 */

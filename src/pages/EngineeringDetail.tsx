@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useParams, useSearchParams } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
@@ -18,6 +18,7 @@ import { assetUrl, ENGINEERING_TYPE_LABELS, engineeringTypeLabel } from '../cons
 import { amapNavigationUrl, getCurrentPosition } from '../services/amap'
 import { engineeringPosition, saveEngineeringPosition, type GeoPosition } from '../services/position'
 import { IMAGE_KIND_LABELS } from '../services/engineeringImages'
+import { downloadKnowledgeAttachment } from '../services/knowledgeApi'
 import {
   canEditEngineering,
   clearEngineeringNotice,
@@ -31,6 +32,7 @@ import './EngineeringDetail.css'
 
 type ResourceRow = {
   id: number
+  business_type?: string | null
   title?: string | null
   file_name?: string | null
   type?: string | null
@@ -43,6 +45,20 @@ type ResourceRow = {
 }
 
 type Notice = { text: string; ok: boolean }
+
+function fileNatureLabel(contentType?: string | null, fileName?: string | null): string {
+  const mime = contentType?.toLowerCase() ?? ''
+  if (mime.startsWith('image/')) return '图片'
+  if (mime === 'application/pdf') return 'PDF'
+  if (mime.includes('word')) return 'Word 文档'
+  if (mime.includes('excel') || mime.includes('spreadsheet')) return 'Excel 表格'
+  if (mime.startsWith('text/')) return '文本文件'
+  const extension = fileName?.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase()
+  if (extension === 'pdf') return 'PDF'
+  if (['doc', 'docx'].includes(extension ?? '')) return 'Word 文档'
+  if (['xls', 'xlsx'].includes(extension ?? '')) return 'Excel 表格'
+  return extension ? `${extension.toUpperCase()} 文件` : '附件'
+}
 
 /** 编辑表单：与后端 ProjectTypeUpdateRequest 的详情字段一一对应 */
 type EngineeringForm = {
@@ -131,6 +147,7 @@ export default function EngineeringDetail() {
 
   // 更新成功后目录刷新会重挂载子树，结果由更新服务的模块级一次性消息带过来
   const [notice, setNotice] = useState<Notice | null>(() => consumeEngineeringNotice())
+  const [downloadNotice, setDownloadNotice] = useState('')
   // 编辑面板打开时才按当前行初始化表单，切换工程无需额外同步 effect
   const [form, setForm] = useState<EngineeringForm | null>(null)
   const [saving, setSaving] = useState(false)
@@ -141,6 +158,11 @@ export default function EngineeringDetail() {
   const currentPosition = stateMatches ? positionState.position : null
   const positionMessage = stateMatches ? positionState.message : ''
   const locating = stateMatches ? positionState.locating : false
+  useEffect(() => {
+    if (!downloadNotice) return
+    const timer = window.setTimeout(() => setDownloadNotice(''), 3200)
+    return () => window.clearTimeout(timer)
+  }, [downloadNotice])
   const canEdit = canEditEngineering()
   const canUpdatePosition = typeof user?.roleId === 'number'
     ? user.roleId === 3
@@ -198,13 +220,15 @@ export default function EngineeringDetail() {
     ]
 
   const documents = byField(DB_DATA.tender_data, 'tender_id', engineering.tender_id).filter((row) => row.is_deleted !== 1)
+  const recheckReports = byField(DB_DATA.file_attachment, 'business_id', engineering.id)
+    .filter((row) => row.business_type === 'project_type_recheck_report')
   // 与 listEngineeringImages 同源同规则：只取该工程量绑定的图片附件，
   // 避免把非图片附件混进缩略图网格导致预览失败
   const attachments = byField(DB_DATA.file_attachment, 'business_id', engineering.id)
     .filter((row) => row.business_type === 'project_type_icon' && /^image\//i.test(row.content_type ?? ''))
 
   const resourceGroups = [
-    { label: '关联资料', rows: documents as ResourceRow[], images: false },
+    { label: '关联资料', rows: [...documents, ...recheckReports] as ResourceRow[], images: false },
     { label: '工程图片', rows: attachments as ResourceRow[], images: true },
   ]
   const resourceTotal = resourceGroups.reduce((sum, group) => sum + group.rows.length, 0)
@@ -275,13 +299,54 @@ export default function EngineeringDetail() {
           const title = /^[0-9a-f]{16,}$/i.test(baseName) ? `${baseName.slice(0, 8)}…${rawTitle.match(/\.[^.]+$/)?.[0] ?? ''}` : rawTitle
           const meta = row.image_kind
             ? `${IMAGE_KIND_LABELS[row.image_kind]} · 服务器图片`
+            : row.stored_path
+              ? `${fileNatureLabel(row.content_type, row.file_name)} · 服务器附件`
             : row.file_size != null
               ? `${(row.file_size / 1024 / 1024).toFixed(2)} MB · ${row.content_type ?? '附件'}`
               : `${row.type ?? '未分类'} · ${row.remark ?? ''}`.trim()
-          return (
-            <li key={row.id} className="eng-resource-list__item">
+          const content = (
+            <>
               <span className="eng-resource-list__icon"><QuickIcon name="notice" /></span>
               <span className="eng-resource-list__text"><strong>{title}</strong><small>{meta}</small></span>
+            </>
+          )
+          const key = `${row.business_type ?? 'tender_data'}-${row.id}`
+          if (row.stored_path && row.file_name) {
+            return (
+              <li key={key} className="eng-resource-list__item">
+                {content}
+                <button
+                  type="button"
+                  className="eng-resource-list__download"
+                  aria-label={`下载：${rawTitle}`}
+                  title={`下载：${rawTitle}`}
+                  onClick={async () => {
+                    setDownloadNotice(`正在下载：${rawTitle}`)
+                    const outcome = await downloadKnowledgeAttachment({
+                      url: assetUrl(row.stored_path!),
+                      fileName: row.file_name!,
+                      isPdf: row.content_type === 'application/pdf',
+                      isImage: row.content_type?.startsWith('image/') ?? false,
+                    })
+                    setDownloadNotice(outcome === 'saved'
+                      ? `已开始下载：${rawTitle}`
+                      : outcome === 'opened'
+                        ? `已在新窗口打开：${rawTitle}`
+                        : `下载失败：${rawTitle}`)
+                  }}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M12 3.5v11" />
+                    <path d="m7.5 10 4.5 4.5 4.5-4.5" />
+                    <path d="M4.5 17.5v3h15v-3" />
+                  </svg>
+                </button>
+              </li>
+            )
+          }
+          return (
+            <li key={key} className="eng-resource-list__item">
+              {content}
               <span className="eng-resource-list__arrow" aria-hidden="true">→</span>
             </li>
           )
@@ -398,6 +463,9 @@ export default function EngineeringDetail() {
       badge: resourceTotal,
       content: (
         <div className="eng-resources">
+          {downloadNotice && (
+            <p className="eng-resource-notice" role="status" aria-live="polite">{downloadNotice}</p>
+          )}
           {resourceGroups.map((group) => (
             <section key={group.label}>
               <h3>{group.label}<span className="tabular">{group.rows.length}</span></h3>
