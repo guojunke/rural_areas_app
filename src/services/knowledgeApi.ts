@@ -284,12 +284,6 @@ export async function deleteKnowledgeDocument(doc: KnowledgeDocument): Promise<v
   await apiPost<void>('/api/policyDocument/delete', { id: Number(doc.id) })
 }
 
-declare global {
-  interface Window {
-    BiyangBridge?: { downloadImage?: (payload: string) => void; refresh?: () => void }
-  }
-}
-
 /** 下载结果：saved=已落盘，opened=回退到新窗口打开，failed=失败 */
 export type DownloadOutcome = 'saved' | 'opened' | 'failed'
 

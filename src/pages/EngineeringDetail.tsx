@@ -15,7 +15,7 @@ import type { MediaItem } from '../components/media'
 import { useAuth } from '../context/auth-context'
 import { DB_DATA, alive, byField } from '../constant/rural_areas-data'
 import { assetUrl, ENGINEERING_TYPE_LABELS, engineeringTypeLabel } from '../constant/business'
-import { amapNavigationUrl, getCurrentPosition } from '../services/amap'
+import { amapNavigationUrl, getCurrentPosition, openAmapNavigation } from '../services/amap'
 import { engineeringPosition, saveEngineeringPosition, type GeoPosition } from '../services/position'
 import { IMAGE_KIND_LABELS } from '../services/engineeringImages'
 import { downloadKnowledgeAttachment } from '../services/knowledgeApi'
@@ -400,6 +400,11 @@ export default function EngineeringDetail() {
                 <a
                   className="eng-position__nav"
                   href={amapNavigationUrl(savedPosition, engineering.name)}
+                  onClick={(event) => {
+                    // 壳内交给原生：装了高德直接拉起导航，没装原生自动降级网页版；
+                    // 其它环境走高德官方落地页（href 同时作为无 JS 时的兜底）。
+                    if (openAmapNavigation(savedPosition, engineering.name)) event.preventDefault()
+                  }}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="在高德地图中导航到当前工程"

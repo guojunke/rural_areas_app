@@ -17,7 +17,7 @@ export type ImageDownloadPayload = {
 }
 declare global {
   interface Window {
-    BiyangBridge?: { downloadImage?: (payload: string) => void; refresh?: () => void }
+    // window.BiyangBridge 的类型声明见 nativeBridge.ts（全局唯一）
     Android?: { downloadImage?: (url: string, fileName: string) => void }
     webkit?: {
       messageHandlers?: {
