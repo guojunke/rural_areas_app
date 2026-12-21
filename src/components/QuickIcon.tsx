@@ -29,6 +29,35 @@ const paths: Record<string, ReactNode> = {
       <path d="M3 18h18M7 15v3M12 12.5V18M17 15v3" />
     </>
   ),
+  well: (
+    <>
+      <circle cx="12" cy="14" r="4.5" />
+      <path d="M7.5 14h9M12 9.5V4.5M8 4.5h8" />
+    </>
+  ),
+  dam: (
+    <>
+      <path d="M5 19 9 5h6l4 14" />
+      <path d="M5 19h14M9.5 12h5" />
+    </>
+  ),
+  pool: (
+    <>
+      <path d="M12 3.5c3 3.4 5 6.2 5 9a5 5 0 0 1-10 0c0-2.8 2-5.6 5-9z" />
+      <path d="M9.5 12.5c.8 1 1.8 1.5 2.5 1.5" />
+    </>
+  ),
+  electric: (
+    <>
+      <path d="M13 2.5 5.5 13h4.5L10 21.5 18.5 10h-4.5L13 2.5z" />
+    </>
+  ),
+  smart: (
+    <>
+      <rect x="7" y="7" width="10" height="10" rx="2" />
+      <path d="M12 1v3M12 20v3M1 12h3M20 12h3M10 12h4" />
+    </>
+  ),
   map: (
     <>
       <path d="m3.5 6.5 5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2z" />

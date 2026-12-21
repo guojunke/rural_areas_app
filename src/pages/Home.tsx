@@ -223,7 +223,7 @@ export default function Home() {
             <h2 id="map-title" className="section-title">工程分布</h2>
             <span className="home-section__hint">工程点位分布{mapNote}</span>
           </div>
-          <LocationMap />
+          <LocationMap tenderId={user?.tenderId} />
         </section>
       </main>
     </>

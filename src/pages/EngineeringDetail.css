@@ -230,10 +230,50 @@
   cursor: not-allowed;
 }
 
-.eng-position__message {
-  margin: var(--space-2) 0 0;
-  color: var(--color-accent-strong);
+/* 位置上传结果 Toast：固定在页面底部居中，自动消失，不占页面布局 */
+.eng-toast {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-6, 24px);
+  transform: translateX(-50%);
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: min(380px, calc(100vw - 2 * var(--space-4)));
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-2);
   font-size: var(--type-xs);
+  overflow-wrap: anywhere;
+  animation: eng-toast-in var(--dur-fast) var(--ease-out);
+}
+.eng-toast > span:nth-child(2) { flex: 1; }
+.eng-toast button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.eng-toast__dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--color-accent-strong); }
+.eng-toast.is-success .eng-toast__dot { background: var(--color-success); }
+.eng-toast.is-error .eng-toast__dot { background: var(--color-error); }
+@keyframes eng-toast-in {
+  from { opacity: 0; transform: translate(-50%, 8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eng-toast { animation: none; }
 }
 
 /* 统一更新结果提示：详情 / 位置共用，跨目录刷新重挂载保留 */

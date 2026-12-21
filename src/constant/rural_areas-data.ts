@@ -300,28 +300,28 @@ export const projectProcessRows: ProjectProcessRow[] = [
 ];
 
 export const tenderDataRows: TenderDataRow[] = [
-  {
-    id: 1,
-    project_id: 1,
-    tender_id: 1,
-    title: '联调资料-1795532235750',
-    type: '开工资料',
-    remark: '联调',
-    gmt_create: '2026-11-24 22:57:20',
-    gmt_modified: '2026-11-24 22:57:23',
-    is_deleted: 1,
-  },
-  {
-    id: 2,
-    project_id: 2,
-    tender_id: 2,
-    title: '路一',
-    type: '开工资料',
-    remark: '111',
-    gmt_create: '2026-11-30 19:36:27',
-    gmt_modified: '2026-11-30 19:36:27',
-    is_deleted: 0,
-  },
+  // {
+  //   id: 1,
+  //   project_id: 1,
+  //   tender_id: 1,
+  //   title: '联调资料-1795532235750',
+  //   type: '开工资料',
+  //   remark: '联调',
+  //   gmt_create: '2026-11-24 22:57:20',
+  //   gmt_modified: '2026-11-24 22:57:23',
+  //   is_deleted: 1,
+  // },
+  // {
+  //   id: 2,
+  //   project_id: 2,
+  //   tender_id: 2,
+  //   title: '路一',
+  //   type: '开工资料',
+  //   remark: '111',
+  //   gmt_create: '2026-11-30 19:36:27',
+  //   gmt_modified: '2026-11-30 19:36:27',
+  //   is_deleted: 0,
+  // },
 ];
 
 export const dailyPaperRows: DailyPaperRow[] = [];

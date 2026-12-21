@@ -14,7 +14,8 @@
  * 图片不属于本接口：线上实测 update 会完全忽略 environmentImageList / drawingImageList，
  * 图片上传仍走 /api/projectType/uploadImages（见 engineeringImages.ts），按需求保持不变。
  *
- * 所有更新成功后 requestCatalogRefresh() 重拉整树，由服务器数据重建；不做本机持久化。
+ * 详情字段更新成功后 requestCatalogRefresh() 重拉整树，由服务器数据重建；
+ * 位置更新仅即时同步运行时坐标，不触发整树刷新；不做本机持久化。
  */
 import type { ProjectTypeRow } from '../constant/rural_areas-data'
 import { apiPost, apiToken } from './apiClient'
@@ -107,13 +108,17 @@ export function clearEngineeringNotice(): void {
 }
 
 /**
- * 统一更新入口：写入服务器 → 即时同步运行时行 → 重拉整树由服务器重建。
+ * 统一更新入口：写入服务器 → 即时同步运行时行 → 按需重拉整树由服务器重建。
  * notice 由服务在 refresh 之前写入，确保重挂载后的页面一定能消费到。
+ *
+ * @param refresh 写回后是否触发整树刷新重挂载；位置更新仅改坐标、页面内即时同步，
+ *   传 false 避免页面闪一下、组件状态丢失。
  */
 export async function updateEngineering(
   row: ProjectTypeRow,
   patch: EngineeringPatch,
   notice?: string,
+  refresh = true,
 ): Promise<ProjectTypeUpdatePayload> {
   if (!canEditEngineering()) throw new Error('请使用真实账号登录后更新工程信息')
 
@@ -137,7 +142,7 @@ export async function updateEngineering(
   row.dimension = payload.longitude || null
 
   if (notice) pendingNotice = { text: notice, ok: true }
-  requestCatalogRefresh()
+  if (refresh) requestCatalogRefresh()
   return payload
 }
 
@@ -150,11 +155,11 @@ export function updateEngineeringDetails(
   return updateEngineering(row, details, notice)
 }
 
-/** 位置更新（坐标语义交换由 buildUpdatePayload 统一处理） */
+/** 位置更新（坐标语义交换由 buildUpdatePayload 统一处理）；坐标即时同步到运行时行，不触发整页刷新 */
 export function updateEngineeringPosition(
   row: ProjectTypeRow,
   position: GeoPosition | null,
   notice?: string,
 ): Promise<ProjectTypeUpdatePayload> {
-  return updateEngineering(row, { position }, notice)
+  return updateEngineering(row, { position }, notice, false)
 }

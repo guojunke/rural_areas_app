@@ -233,6 +233,8 @@ export async function fetchEngineeringPositions(): Promise<number> {
         id: row.id,
         name: row.name || '工程量',
         type: row.type || 'OTHER',
+        tenderId: tender.id ?? null,
+        projectId: tender.projectId ?? null,
         lng,
         lat,
       })

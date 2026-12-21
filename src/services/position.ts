@@ -10,6 +10,8 @@ export type ApiGeoPoint = GeoPosition & {
   id: number | string
   name: string
   type: string
+  tenderId?: number | null
+  projectId?: number | null
 }
 
 /** 后端地理位置缓存：首页位置服务使用，按登录账号隔离 */
@@ -67,7 +69,9 @@ export function readApiPoints(): ApiGeoPoint[] {
 function syncApiPoint(row: ProjectTypeRow, position: GeoPosition): void {
   const points = readApiPoints()
   const next: ApiGeoPoint = {
-    id: row.id, name: row.name, type: row.type, lng: position.lng, lat: position.lat,
+    id: row.id, name: row.name, type: row.type,
+    tenderId: row.tender_id, projectId: row.project_id,
+    lng: position.lng, lat: position.lat,
   }
   const index = points.findIndex((point) => String(point.id) === String(row.id))
   if (index >= 0) points[index] = next
@@ -99,11 +103,11 @@ export function engineeringPosition(row: ProjectTypeRow): GeoPosition | null {
 
 /**
  * 更新工程坐标：统一走 POST /api/projectType/update 写服务器，成功后即时同步
- * 运行时行（由更新服务处理）与首页点位缓存，再由 CatalogProvider 重拉整树重建。
+ * 运行时行与首页点位缓存；不触发目录整树重拉、不刷新当前页面。
  * 不再写本机坐标覆盖、不再做本机持久化。
  */
 export async function saveEngineeringPosition(row: ProjectTypeRow, position: GeoPosition): Promise<GeoPosition> {
-  await updateEngineeringPosition(row, position, '工程位置已保存到服务器，正在刷新')
+  await updateEngineeringPosition(row, position)
   syncApiPoint(row, position)
   return position
 }

@@ -18,9 +18,14 @@ export const ENGINEERING_TYPE_LABELS: Record<string, string> = {
 export const ENGINEERING_TYPE_ICONS: Record<string, string> = {
   ROAD: 'road',
   BRIDGE: 'bridge',
-  WELL: 'project',
+  WELL: 'well',
   GREEN: 'map',
   PIPE: 'section',
+  DAM: 'dam',
+  POOL: 'pool',
+  ELEC: 'electric',
+  SMART: 'smart',
+  OTHER: 'project',
 }
 
 export function engineeringTypeLabel(code: string): string {

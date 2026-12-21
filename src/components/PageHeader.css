@@ -12,7 +12,7 @@
   position: sticky;
   /* 粘性定位相对视口，需加上顶部安全区，滚动时页头不会滑进状态栏下面 */
   top: var(--app-safe-top, 0px);
-  z-index: 20;
+  z-index: 20000;
   display: flex;
   align-items: center;
   gap: var(--space-3);

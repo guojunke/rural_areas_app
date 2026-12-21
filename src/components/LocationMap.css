@@ -172,3 +172,57 @@
     height: 300px;
   }
 }
+
+/* 点位弹框卡片 */
+.amap-info-card {
+  position: relative;
+  min-width: 180px;
+  max-width: 260px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border-strong, #e3e8ef);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgba(20, 40, 70, 0.16);
+  font: 14px/1.6 -apple-system, 'PingFang SC', sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.amap-info-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 20px;
+}
+
+.amap-info-name {
+  color: var(--color-text, #1f2a37);
+  font-weight: 600;
+}
+
+.amap-info-type {
+  color: var(--color-muted, #6b7280);
+  font-size: 12px;
+}
+
+.amap-info-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-muted, #6b7280);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.amap-info-close:hover {
+  background: var(--color-surface-tint, #f1f5f9);
+  color: var(--color-text, #1f2a37);
+}

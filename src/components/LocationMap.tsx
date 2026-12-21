@@ -12,11 +12,15 @@ export type MapPoint = {
   type: string
   lng: number
   lat: number
+  tenderId?: number | null
+  projectId?: number | null
 }
 
 type LocationMapProps = {
   /** 不传时展示首页全部工程点位（含本机更新记录） */
   points?: MapPoint[]
+  /** 只展示该标段下的点位；不传不过滤（详情页 / 总览） */
+  tenderId?: number | null
   center?: [number, number]
   zoom?: number
   /** 初始化后是否自动定位到设备当前位置 */
@@ -35,29 +39,52 @@ function collectPoints(): MapPoint[] {
   const points = new Map<string, MapPoint>()
   for (const point of readApiPoints()) {
     points.set(String(point.id), {
-      id: point.id, name: point.name, type: point.type, lng: point.lng, lat: point.lat,
+      id: point.id, name: point.name, type: point.type,
+      tenderId: point.tenderId ?? null, projectId: point.projectId ?? null,
+      lng: point.lng, lat: point.lat,
     })
   }
   for (const row of alive(DB_DATA.project_type)) {
     const position = engineeringPosition(row)
     if (!position) continue
     points.set(String(row.id), {
-      id: row.id, name: row.name, type: row.type, lng: position.lng, lat: position.lat,
+      id: row.id, name: row.name, type: row.type,
+      tenderId: row.tender_id, projectId: row.project_id,
+      lng: position.lng, lat: position.lat,
     })
   }
   return [...points.values()]
 }
 
-/** 主题蓝五角星 SVG marker（data URL 内不解析 CSS 变量，色值与 themes.css 的 sky 主题 accent-strong 对齐） */
-const STAR_ICON = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24">
-    <path fill="#1179b0" stroke="#fff" stroke-width="1.2" d="M12 2.2l2.9 6.1 6.7.9-4.9 4.6 1.2 6.6L12 17.6l-5.9 2.8 1.2-6.6L2.4 9.2l6.7-.9z"/>
-   </svg>`,
-)}`
+/** 各工程类型对应的 marker 内联 SVG 路径（data URL 内不解析 CSS 变量） */
+const TYPE_MARKER_PATHS: Record<string, string> = {
+  ROAD: 'M8 3.5 5 20.5M16 3.5l3 17M12 5v2.5M12 11v2.5M12 17v2.5',
+  BRIDGE: 'M3 15c3.6-6.5 6.2-9 9-9s5.4 2.5 9 9M3 18h18M7 15v3M12 12.5V18M17 15v3',
+  WELL: 'M12 14a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM7.5 14h9M12 9.5V4.5M8 4.5h8',
+  GREEN: 'm3.5 6.5 5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2zM9 4.5v13M15 6.5v13',
+  PIPE: 'M5 4v16M19 4v16M9 7h6M9 12h6M9 17h6',
+  DAM: 'M5 19 9 5h6l4 14M5 19h14M9.5 12h5',
+  POOL: 'M12 3.5c3 3.4 5 6.2 5 9a5 5 0 0 1-10 0c0-2.8 2-5.6 5-9zM9.5 12.5c.8 1 1.8 1.5 2.5 1.5',
+  ELEC: 'M13 2.5 5.5 13h4.5L10 21.5 18.5 10h-4.5L13 2.5z',
+  SMART: 'M7 7h10v10H7zM12 1v3M12 20v3M1 12h3M20 12h3M10 12h4',
+}
+
+const FALLBACK_MARKER_PATH = 'M4 20V6l8-3 8 3v14M4 20h16M9 20v-5h6v5'
+
+/** 按工程类型生成 marker SVG data URL；蓝色描边白填充，与主题一致 */
+function markerIconFor(type: string): string {
+  const path = TYPE_MARKER_PATHS[type] ?? FALLBACK_MARKER_PATH
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1179b0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="10" fill="#fff" stroke="#1179b0" stroke-width="1.2"/>
+    <path d="${path}"/>
+  </svg>`
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+}
 
 /** 首页位置服务与工程详情共用的地图：点位、视野、定位行为均可由调用方配置 */
 export default function LocationMap({
   points,
+  tenderId,
   center,
   zoom,
   autoLocate = true,
@@ -80,8 +107,11 @@ export default function LocationMap({
   const currentPoints = useMemo(() => {
     // version 只用于触发重算，闭包内显式消费避免 exhaustive-deps 误报
     void catalogVersion
-    return points ?? collectPoints()
-  }, [points, catalogVersion])
+    const source = points ?? collectPoints()
+    // 首页按当前登录账号所属标段过滤；详情页不传 tenderId，保留当前工程点
+    if (tenderId == null) return source
+    return source.filter((point) => point.tenderId === tenderId)
+  }, [points, catalogVersion, tenderId])
   const pointsRef = useRef(currentPoints)
   useEffect(() => { pointsRef.current = currentPoints }, [currentPoints])
   const [centerLng, centerLat] = center ?? [113.49, 32.98]
@@ -155,6 +185,8 @@ export default function LocationMap({
         })
         mapRef.current = map
         infoWindowRef.current = new AMap.InfoWindow({ isCustom: true, offset: new AMap.Pixel(0, -28) })
+        // 点击地图空白处关闭点位弹框
+        map.on('click', () => { infoWindowRef.current?.close() })
         setMapState('ready')
 
         // 右下角定位控件：高德 Geolocation 插件提供定位能力，按钮自绘以保持主题一致
@@ -182,6 +214,15 @@ export default function LocationMap({
     }
   }, [visible, centerLng, centerLat, mapZoom, autoLocate, locateCurrent])
 
+  // 调用方指定中心（详情页当前工程）后，地图视野跟随到该坐标；
+  // 位置保存后页面不刷新，新坐标通过本 effect 把地图中心切到工程点位，不再停留在设备定位处。
+  useEffect(() => {
+    const map = mapRef.current
+    if (mapState !== 'ready' || !map || center == null) return
+    map.setCenter([center[0], center[1]])
+    map.setZoom(mapZoom)
+  }, [center, mapState, mapZoom])
+
   /** 点位增量同步：目录刷新时只增删变化的标记，地图视野与已加载瓦片保持不变 */
   useEffect(() => {
     const map = mapRef.current
@@ -193,16 +234,19 @@ export default function LocationMap({
       const id = String(point.id)
       nextIds.add(id)
       const marker = markersRef.current.get(id)
+      const iconUrl = markerIconFor(point.type)
+      const icon = new AMap.Icon({ size: new AMap.Size(28, 28), image: iconUrl, imageSize: new AMap.Size(28, 28) })
       if (marker) {
         marker.__point = point
         marker.setPosition([point.lng, point.lat])
+        marker.setIcon(icon)
         marker.setTitle(point.name)
         continue
       }
       const next = new AMap.Marker({
         position: [point.lng, point.lat],
         map,
-        icon: new AMap.Icon({ size: new AMap.Size(28, 28), image: STAR_ICON, imageSize: new AMap.Size(28, 28) }),
+        icon,
         title: point.name,
       })
       next.__point = point
@@ -210,11 +254,20 @@ export default function LocationMap({
         const current = next.__point as MapPoint
         const infoWindow = infoWindowRef.current
         if (!infoWindow) return
-        infoWindow.setContent(
-          `<div style="padding:10px 14px;background:#fff;border-radius:12px;box-shadow:0 8px 28px rgba(var(--rgb-shadow),.16);font:14px/1.6 -apple-system,'PingFang SC',sans-serif;min-width:180px">` +
-          `<strong style="color:var(--color-text)">${current.name}</strong><br/>` +
-          `<span style="color:var(--color-muted);font-size:12px">${engineeringTypeLabel(current.type)}</span></div>`,
-        )
+        const content = document.createElement('div')
+        content.className = 'amap-info-card'
+        content.innerHTML =
+          `<button type="button" class="amap-info-close" aria-label="关闭" title="关闭">×</button>` +
+          `<div class="amap-info-body">` +
+          `<strong class="amap-info-name">${current.name}</strong>` +
+          `<span class="amap-info-type">${engineeringTypeLabel(current.type)}</span>` +
+          `</div>`
+        const closeBtn = content.querySelector('.amap-info-close')
+        closeBtn?.addEventListener('click', (event) => {
+          event.stopPropagation()
+          infoWindow.close()
+        })
+        infoWindow.setContent(content)
         infoWindow.open(map, [current.lng, current.lat])
       })
       markersRef.current.set(id, next)

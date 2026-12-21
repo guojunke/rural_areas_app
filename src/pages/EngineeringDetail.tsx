@@ -19,6 +19,7 @@ import { amapNavigationUrl, getCurrentPosition, openAmapNavigation } from '../se
 import { engineeringPosition, saveEngineeringPosition, type GeoPosition } from '../services/position'
 import { IMAGE_KIND_LABELS } from '../services/engineeringImages'
 import { downloadKnowledgeAttachment } from '../services/knowledgeApi'
+import { useCatalogMeta } from '../services/catalogStore'
 import {
   canEditEngineering,
   clearEngineeringNotice,
@@ -134,14 +135,21 @@ function formatPosition(position: GeoPosition): string {
 type PositionState = {
   id: number
   position: GeoPosition | null
-  message: string
   locating: boolean
+}
+
+type PositionToast = {
+  text: string
+  ok: boolean
 }
 
 export default function EngineeringDetail() {
   const { id } = useParams()
   const [params] = useSearchParams()
   const { user } = useAuth()
+  const catalogMeta = useCatalogMeta()
+  // 关联资料只认服务器目录数据；演示/接口失败回落 mock 时不当成真实资料展示
+  const live = catalogMeta.mode === 'live'
   const engineeringId = Number(id)
   const engineering = alive(DB_DATA.project_type).find((row) => row.id === engineeringId)
 
@@ -152,12 +160,18 @@ export default function EngineeringDetail() {
   const [form, setForm] = useState<EngineeringForm | null>(null)
   const [saving, setSaving] = useState(false)
   const [positionState, setPositionState] = useState<PositionState>({
-    id: engineeringId, position: null, message: '', locating: false,
+    id: engineeringId, position: null, locating: false,
   })
   const stateMatches = positionState.id === engineeringId
   const currentPosition = stateMatches ? positionState.position : null
-  const positionMessage = stateMatches ? positionState.message : ''
   const locating = stateMatches ? positionState.locating : false
+  // 位置上传结果用自动消失的浮层 Toast 提示，不再常驻页面；3.2 秒后自动清空
+  const [positionToast, setPositionToast] = useState<PositionToast | null>(null)
+  useEffect(() => {
+    if (!positionToast) return
+    const timer = window.setTimeout(() => setPositionToast(null), 3200)
+    return () => window.clearTimeout(timer)
+  }, [positionToast])
   useEffect(() => {
     if (!downloadNotice) return
     const timer = window.setTimeout(() => setDownloadNotice(''), 3200)
@@ -170,7 +184,7 @@ export default function EngineeringDetail() {
   const handleLocated = useCallback((position: GeoPosition) => {
     setPositionState((state) => state.id === engineeringId
       ? { ...state, position }
-      : { id: engineeringId, position, message: '', locating: false })
+      : { id: engineeringId, position, locating: false })
   }, [engineeringId])
 
   // 坐标来自服务器整树数据（catalogApi 已交换经纬度语义），随渲染读取；
@@ -180,7 +194,11 @@ export default function EngineeringDetail() {
   const savedLat = savedPosition?.lat
   const mapPoints = useMemo<MapPoint[]>(() => (
     engineering && savedLng != null && savedLat != null
-      ? [{ id: engineering.id, name: engineering.name, type: engineering.type, lng: savedLng, lat: savedLat }]
+      ? [{
+          id: engineering.id, name: engineering.name, type: engineering.type,
+          tenderId: engineering.tender_id, projectId: engineering.project_id,
+          lng: savedLng, lat: savedLat,
+        }]
       : []
   ), [engineering, savedLng, savedLat])
 
@@ -219,16 +237,21 @@ export default function EngineeringDetail() {
       { label: engineering.name },
     ]
 
-  const documents = byField(DB_DATA.tender_data, 'tender_id', engineering.tender_id).filter((row) => row.is_deleted !== 1)
-  const recheckReports = byField(DB_DATA.file_attachment, 'business_id', engineering.id)
-    .filter((row) => row.business_type === 'project_type_recheck_report')
+  // 关联资料不使用 mock：只有目录来自服务器（live）时才读取，服务器没数据就展示空状态
+  // const documents = live
+  //   ? byField(DB_DATA.tender_data, 'tender_id', engineering.tender_id).filter((row) => row.is_deleted !== 1)
+  //   : []
+  const recheckReports = live
+    ? byField(DB_DATA.file_attachment, 'business_id', engineering.id)
+      .filter((row) => row.business_type === 'project_type_recheck_report')
+    : []
   // 与 listEngineeringImages 同源同规则：只取该工程量绑定的图片附件，
   // 避免把非图片附件混进缩略图网格导致预览失败
   const attachments = byField(DB_DATA.file_attachment, 'business_id', engineering.id)
     .filter((row) => row.business_type === 'project_type_icon' && /^image\//i.test(row.content_type ?? ''))
 
   const resourceGroups = [
-    { label: '关联资料', rows: [...documents, ...recheckReports] as ResourceRow[], images: false },
+    { label: '关联资料', rows: [ ...recheckReports] as ResourceRow[], images: false },
     { label: '工程图片', rows: attachments as ResourceRow[], images: true },
   ]
   const resourceTotal = resourceGroups.reduce((sum, group) => sum + group.rows.length, 0)
@@ -266,25 +289,26 @@ export default function EngineeringDetail() {
 
   async function handleUploadPosition() {
     if (!canEdit) {
-      setPositionState((state) => ({
-        ...state, id: engineeringId, locating: false, message: '请使用真实账号登录后更新位置',
-      }))
+      setPositionState((state) => ({ ...state, id: engineeringId, locating: false }))
+      setPositionToast({ text: '请使用真实账号登录后更新位置', ok: false })
       return
     }
-    setPositionState((state) => ({ ...state, id: engineeringId, locating: true, message: '' }))
+    setPositionState((state) => ({ ...state, id: engineeringId, locating: true }))
     try {
       const position = currentPosition ?? await getCurrentPosition()
       await saveEngineeringPosition(activeEngineering, position)
-      setPositionState((state) => ({
-        ...state, id: engineeringId, position, locating: false, message: '位置已保存到服务器，并同步到首页地图',
-      }))
+      setPositionState((state) => ({ ...state, id: engineeringId, position, locating: false }))
+      setPositionToast({ text: '位置已保存到服务器，并同步到首页地图', ok: true })
     } catch (error) {
       setPositionState((state) => ({
         ...state,
         id: engineeringId,
         locating: false,
-        message: `更新位置失败：${error instanceof Error ? error.message : '请稍后重试'}`,
       }))
+      setPositionToast({
+        text: `更新位置失败：${error instanceof Error ? error.message : '请稍后重试'}`,
+        ok: false,
+      })
     }
   }
 
@@ -444,7 +468,6 @@ export default function EngineeringDetail() {
                 </button>
               )}
             </div>
-            {positionMessage && <p className="eng-position__message" role="status">{positionMessage}</p>}
           </section>
           <EngineeringPhotos engineering={activeEngineering} />
         </div>
@@ -499,6 +522,18 @@ export default function EngineeringDetail() {
         description={`${engineeringTypeLabel(engineering.type)} · ${engineering.standards ?? '规格未填'}`}
       />
       <DetailTabs tabs={tabs} storageKey={`detail-tab-engineering-${engineering.id}`} />
+
+      {positionToast && (
+        <div
+          className={`eng-toast is-${positionToast.ok ? 'success' : 'error'}`}
+          role="status"
+          aria-live="polite"
+        >
+          <span className="eng-toast__dot" aria-hidden="true" />
+          <span>{positionToast.text}</span>
+          <button type="button" onClick={() => setPositionToast(null)} aria-label="关闭提示">×</button>
+        </div>
+      )}
 
       {form && createPortal(
         <div className="eng-edit__backdrop" onClick={() => { if (!saving) setForm(null) }}>
