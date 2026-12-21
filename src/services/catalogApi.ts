@@ -326,14 +326,6 @@ export async function loadCatalog(): Promise<CatalogLoadResult> {
 
       for (const apiType of apiTender.projectTypeList ?? []) {
         const material = materialByProjectType.get(apiType.id)
-        const environmentImages = [
-          ...(apiType.environmentImageList ?? []),
-          ...(material?.environmentImageList ?? []),
-        ]
-        const drawingImages = [
-          ...(apiType.drawingImageList ?? []),
-          ...(material?.drawingImageList ?? []),
-        ]
         db.project_type.push({
           id: apiType.id,
           project_id: tender.project_id,
@@ -353,13 +345,29 @@ export async function loadCatalog(): Promise<CatalogLoadResult> {
 
         // 整棵树按「项目 → 标段 → 工程量」层级携带图片文件名，绑定到该工程量 id。
         // 只登记文件名与来源分类，URL 统一由 /file/download 免鉴权拼装，不做任何本机缓存。
+        // 复验报告在整树接口与 getTendersList 两处都可能返回；合并去重，避免某一侧空数组
+        // （后端默认空 List，不是 null）把另一侧真实存在的报告覆盖掉。
+        const environmentImages = [
+          ...new Set([
+            ...(apiType.environmentImageList ?? []),
+            ...(material?.environmentImageList ?? []),
+          ]),
+        ]
+        const drawingImages = [
+          ...new Set([
+            ...(apiType.drawingImageList ?? []),
+            ...(material?.drawingImageList ?? []),
+          ]),
+        ]
+        const recheckFiles = [
+          ...new Set([
+            ...(apiType.recheckReportList ?? []),
+            ...(material?.recheckReportList ?? []),
+          ]),
+        ]
         attachments.addAll('project_type_icon', apiType.id, environmentImages, '', 'environment')
         attachments.addAll('project_type_icon', apiType.id, drawingImages, '', 'drawing')
-        attachments.addAll(
-          'project_type_recheck_report',
-          apiType.id,
-          material?.recheckReportList ?? apiType.recheckReportList,
-        )
+        attachments.addAll('project_type_recheck_report', apiType.id, recheckFiles)
       }
     }
   }

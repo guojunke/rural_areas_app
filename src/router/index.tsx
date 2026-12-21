@@ -10,7 +10,7 @@ import ScrollToTop from './ScrollToTop'
 import CatalogProvider from '../context/CatalogProvider'
 import {
   Search, Knowledge, Projects, ProjectDetail,   Tenders, TenderDetail, TenderEngineering,
-  Engineering, EngineeringDetail, Documents, DocumentDetail, WorkLogs, WorkLogDetail, Approvals, ApprovalDetail, Notices, NoticeDetail,
+  Engineering, EngineeringDetail, Documents, DocumentDetail, AttachmentViewer, WorkLogs, WorkLogDetail, Approvals, ApprovalDetail, Notices, NoticeDetail,
 } from './lazyPages'
 
 function withSuspense(element: ReactNode) {
@@ -41,6 +41,7 @@ export const routes: RouteObject[] = [
       { path: '/policies', element: withSuspense(<Documents kind="policy" />) },
       { path: '/standards', element: withSuspense(<Documents kind="standard" />) },
       { path: '/documents/:id', element: withSuspense(<DocumentDetail />) },
+      { path: '/viewer', element: withSuspense(<AttachmentViewer />) },
       { path: '/work-logs/construction', element: withSuspense(<WorkLogs key="construction" kind="construction" />) },
       { path: '/work-logs/supervision', element: withSuspense(<WorkLogs key="supervision" kind="supervision" />) },
       { path: '/work-logs/detail/:kind/:id', element: withSuspense(<WorkLogDetail />) },

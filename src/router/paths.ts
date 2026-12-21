@@ -20,6 +20,24 @@ export function tenderListPath(type?: string): string {
   return type ? `/tenders?type=${encodeURIComponent(type)}` : '/tenders'
 }
 
+/**
+ * 通用附件查看页：工程资料 / 知识库等任意附件都跳这里，复用 documents 页的预览与操作布局。
+ * url 附件地址、fileName 展示名、back 返回来源路径、kind 分类（policy/standard/engineering）。
+ */
+export function attachmentViewerPath(params: {
+  url: string
+  fileName?: string
+  back?: string
+  kind?: string
+}): string {
+  const query = new URLSearchParams()
+  query.set('url', params.url)
+  if (params.fileName) query.set('name', params.fileName)
+  if (params.back) query.set('back', params.back)
+  if (params.kind) query.set('kind', params.kind)
+  return `/viewer?${query.toString()}`
+}
+
 // 登录成功后固定跳首页，以下回跳地址校验逻辑暂时注释
 // /** 登录后的回跳地址：只接受站内相对路径，避免开放重定向与 /login 自循环 */
 // export function safeRedirect(target: string | null): string {

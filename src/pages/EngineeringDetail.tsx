@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { useParams, useSearchParams } from 'react-router-dom'
+import { useParams, useSearchParams, useNavigate } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
 import FieldGrid from '../components/FieldGrid'
@@ -27,7 +27,7 @@ import {
   updateEngineeringDetails,
   type EngineeringDetailsPatch,
 } from '../services/engineeringUpdate'
-import { tenderEngineeringPath, tenderListPath } from '../router/paths'
+import { tenderEngineeringPath, tenderListPath, attachmentViewerPath, engineeringDetailPath } from '../router/paths'
 import './ListPage.css'
 import './EngineeringDetail.css'
 
@@ -61,12 +61,14 @@ function fileNatureLabel(contentType?: string | null, fileName?: string | null):
   return extension ? `${extension.toUpperCase()} 文件` : '附件'
 }
 
-const IMAGE_EXT_RE = /\.(png|jpe?g|gif|webp|bmp|svg)$/i
+function extOfFile(fileName?: string | null): string {
+  return fileName?.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase() ?? ''
+}
 
-/** 图片判定：content_type 为 image/* 优先，扩展名兜底；避免后端 MIME 缺失导致图片被归到资料组 */
-function rowIsImage(row: ResourceRow): boolean {
-  if (/^image\//i.test(row.content_type ?? '')) return true
-  return IMAGE_EXT_RE.test(row.file_name ?? '')
+/** 列表左侧角标：扩展名大写，未知给 FILE */
+function extLabel(row: ResourceRow): string {
+  const ext = extOfFile(row.file_name)
+  return ext ? ext.toUpperCase() : 'FILE'
 }
 
 /** 编辑表单：与后端 ProjectTypeUpdateRequest 的详情字段一一对应 */
@@ -159,6 +161,7 @@ type PositionToast = {
 export default function EngineeringDetail() {
   const { id } = useParams()
   const [params] = useSearchParams()
+  const navigate = useNavigate()
   const { user } = useAuth()
   const catalogMeta = useCatalogMeta()
   // 关联资料只认服务器目录数据；演示/接口失败回落 mock 时不当成真实资料展示
@@ -257,13 +260,12 @@ export default function EngineeringDetail() {
   const allRows = live
     ? byField(DB_DATA.file_attachment, 'business_id', engineering.id)
     : []
-  // 凡图片一律归到「工程图片」，避免后端 MIME 缺失或类型挂错时图片混进资料列表
-  const recheckReports = allRows.filter(
-    (row) => row.business_type === 'project_type_recheck_report' && !rowIsImage(row),
-  )
-  // 与 listEngineeringImages 同源同规则：只取该工程量绑定的图片附件，
-  // 避免把非图片附件混进缩略图网格导致预览失败
-  const attachments = allRows.filter((row) => rowIsImage(row))
+  // 分组按业务类型，而不是按文件 MIME：复验报告（recheck_report）即使是图片 / 扫描件也归「关联资料」，
+  // 现场照片 / 设计图纸（project_type_icon）归「工程图片」；避免报告图片被误抽到图片组、资料组变空。
+  const RECHECK_BIZ = 'project_type_recheck_report'
+  const IMAGE_BIZ = 'project_type_icon'
+  const recheckReports = allRows.filter((row) => row.business_type === RECHECK_BIZ)
+  const attachments = allRows.filter((row) => row.business_type === IMAGE_BIZ)
 
   const resourceGroups = [
     { label: '关联资料', rows: [ ...recheckReports] as ResourceRow[], images: false },
@@ -327,50 +329,58 @@ export default function EngineeringDetail() {
     }
   }
 
-  function renderRows(rows: ResourceRow[]) {
+  function renderResourceDocs(rows: ResourceRow[]) {
     if (rows.length === 0) return <EmptyState title="暂无数据" compact icon="notice" />
+    const tenderParam = params.get('tender')
+    const backPath = engineeringDetailPath(engineeringId, tenderParam ? Number(tenderParam) : undefined, params.get('type') ?? undefined)
     return (
       <ul className="eng-resource-list">
         {rows.map((row) => {
           const rawTitle = row.title ?? row.file_name ?? '未命名'
-          // hash 文件名截短，避免一长串字符破坏视觉
           const baseName = rawTitle.replace(/\.[^.]+$/, '')
-          const title = /^[0-9a-f]{16,}$/i.test(baseName) ? `${baseName.slice(0, 8)}…${rawTitle.match(/\.[^.]+$/)?.[0] ?? ''}` : rawTitle
-          const meta = row.image_kind
-            ? `${IMAGE_KIND_LABELS[row.image_kind]} · 服务器图片`
-            : row.stored_path
-              ? `${fileNatureLabel(row.content_type, row.file_name)} · 服务器附件`
+          const title = /^[0-9a-f]{16,}$/i.test(baseName)
+            ? `${baseName.slice(0, 8)}…${rawTitle.match(/\.[^.]+$/)?.[0] ?? ''}`
+            : rawTitle
+          const metaFallback = [row.type ?? '未分类', row.remark].filter(Boolean).join(' · ')
+          const meta = row.stored_path
+            ? `${fileNatureLabel(row.content_type, row.file_name)} · 服务器附件`
             : row.file_size != null
               ? `${(row.file_size / 1024 / 1024).toFixed(2)} MB · ${row.content_type ?? '附件'}`
-              : `${row.type ?? '未分类'} · ${row.remark ?? ''}`.trim()
-          const content = (
-            <>
-              <span className="eng-resource-list__icon"><QuickIcon name="notice" /></span>
-              <span className="eng-resource-list__text"><strong>{title}</strong><small>{meta}</small></span>
-            </>
-          )
+              : metaFallback
+          const url = row.stored_path ? assetUrl(row.stored_path) : ''
+          const attachment = {
+            fileName: row.file_name ?? '附件',
+            url,
+            isPdf: /\.pdf$/i.test(row.file_name ?? ''),
+            isImage: /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(row.file_name ?? ''),
+          }
           const key = `${row.business_type ?? 'tender_data'}-${row.id}`
-          if (row.stored_path && row.file_name) {
-            const attachment = {
-              url: assetUrl(row.stored_path),
-              fileName: row.file_name,
-              isPdf: row.content_type === 'application/pdf',
-              isImage: row.content_type?.startsWith('image/') ?? false,
-            }
-            return (
-              <li key={key} className="eng-resource-list__item">
-                {content}
-                <AttachmentActionButton
-                  attachment={attachment}
-                  onNotice={(text) => setDownloadNotice(text)}
-                />
-              </li>
-            )
+          const openViewer = () => {
+            if (!url) return
+            navigate(attachmentViewerPath({ url, fileName: row.file_name ?? title, back: backPath, kind: 'engineering' }))
           }
           return (
-            <li key={key} className="eng-resource-list__item">
-              {content}
-              <span className="eng-resource-list__arrow" aria-hidden="true">→</span>
+            <li key={key} className="eng-resource-doc">
+              <button
+                type="button"
+                className="eng-resource-doc__open"
+                onClick={openViewer}
+                aria-label={`查看：${title}`}
+                title={`查看：${title}`}
+              >
+                <span className="eng-resource-doc__thumb">{extLabel(row)}</span>
+                <span className="eng-resource-doc__main">
+                  <span className="eng-resource-doc__name" title={title}>{title}</span>
+                  <span className="eng-resource-doc__meta">{meta}</span>
+                </span>
+              </button>
+              <div className="eng-resource-doc__actions">
+                <AttachmentActionButton
+                  attachment={attachment}
+                  disabled={!url}
+                  onNotice={(text) => setDownloadNotice(text)}
+                />
+              </div>
             </li>
           )
         })}
@@ -504,7 +514,7 @@ export default function EngineeringDetail() {
                     engineeringName={engineering.name}
                   />
                 )
-                : renderRows(group.rows)}
+                : renderResourceDocs(group.rows)}
             </section>
           ))}
         </div>

@@ -34,7 +34,7 @@
 .eng-resources section > h3 span { padding: 2px 8px; border-radius: var(--radius-pill); background: var(--color-surface-tint); color: var(--color-accent-strong); font-family: var(--font-body); font-size: var(--type-2xs); }
 
 .eng-resource-list { display: grid; gap: var(--space-2); }
-.eng-resource-list__item {
+.eng-resource-doc {
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -44,11 +44,65 @@
   border-radius: var(--radius-md);
   background: var(--color-surface);
 }
+.eng-resource-doc__open {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.eng-resource-doc__thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 52px;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
+  border-radius: 6px;
+  background: linear-gradient(150deg, var(--color-surface), var(--color-surface-tint));
+  color: var(--color-accent-strong);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  box-shadow: 0 2px 6px rgba(var(--rgb-shadow), 0.08);
+}
+.eng-resource-doc__thumb::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 13px;
+  height: 13px;
+  border-top-right-radius: 5px;
+  background: linear-gradient(225deg, var(--color-border-strong) 0 50%, var(--color-surface) 50% 100%);
+}
+.eng-resource-doc__main { display: grid; gap: 5px; flex: 1; min-width: 0; }
+.eng-resource-doc__name {
+  overflow: hidden;
+  font-size: var(--type-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.eng-resource-doc__meta {
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: var(--type-2xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.eng-resource-doc__actions { display: flex; align-items: center; flex: none; }
+
 .eng-resource-notice {
   position: fixed;
-  top: calc(var(--app-safe-top, 0px) + var(--space-4));
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-4));
   left: 50%;
-  z-index: 1100;
+  z-index: 20010;
   width: max-content;
   max-width: calc(100vw - 2 * var(--space-3));
   padding: var(--space-2) var(--space-3);
@@ -62,34 +116,6 @@
   text-align: center;
   transform: translateX(-50%);
   pointer-events: none;
-}
-.eng-resource-list__icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: var(--radius-sm); background: var(--color-surface-tint); color: var(--color-accent-strong); }
-.eng-resource-list__icon svg { width: 18px; height: 18px; }
-.eng-resource-list__text { display: grid; gap: 2px; flex: 1; min-width: 0; }
-.eng-resource-list__text strong { overflow: hidden; font-size: var(--type-sm); text-overflow: ellipsis; white-space: nowrap; }
-.eng-resource-list__text small { overflow: hidden; color: var(--color-muted); font-size: var(--type-2xs); text-overflow: ellipsis; white-space: nowrap; }
-.eng-resource-list__arrow { color: var(--color-accent-strong); }
-.eng-resource-list__download {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface);
-  color: var(--color-accent-strong);
-  cursor: pointer;
-  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
-}
-.eng-resource-list__download:hover {
-  border-color: var(--color-accent);
-  background: var(--color-surface-tint);
-}
-.eng-resource-list__download svg {
-  width: 20px;
-  height: 20px;
 }
 
 /* 资料页「工程图片」：缩略图网格，点击后复用全屏看图组件 */
