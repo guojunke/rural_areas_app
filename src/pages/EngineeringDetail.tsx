@@ -18,7 +18,7 @@ import { assetUrl, ENGINEERING_TYPE_LABELS, engineeringTypeLabel } from '../cons
 import { amapNavigationUrl, getCurrentPosition, openAmapNavigation } from '../services/amap'
 import { engineeringPosition, saveEngineeringPosition, type GeoPosition } from '../services/position'
 import { IMAGE_KIND_LABELS } from '../services/engineeringImages'
-import { downloadKnowledgeAttachment } from '../services/knowledgeApi'
+import AttachmentActionButton from '../components/AttachmentActionButton'
 import { useCatalogMeta } from '../services/catalogStore'
 import {
   canEditEngineering,
@@ -61,6 +61,14 @@ function fileNatureLabel(contentType?: string | null, fileName?: string | null):
   return extension ? `${extension.toUpperCase()} 文件` : '附件'
 }
 
+const IMAGE_EXT_RE = /\.(png|jpe?g|gif|webp|bmp|svg)$/i
+
+/** 图片判定：content_type 为 image/* 优先，扩展名兜底；避免后端 MIME 缺失导致图片被归到资料组 */
+function rowIsImage(row: ResourceRow): boolean {
+  if (/^image\//i.test(row.content_type ?? '')) return true
+  return IMAGE_EXT_RE.test(row.file_name ?? '')
+}
+
 /** 编辑表单：与后端 ProjectTypeUpdateRequest 的详情字段一一对应 */
 type EngineeringForm = {
   name: string
@@ -84,7 +92,7 @@ function EngineeringResourceImages({ rows, engineeringId, engineeringName }: {
   engineeringName: string
 }) {
   const [preview, setPreview] = useState<MediaItem | null>(null)
-  const [failed, setFailed] = useState<Record<number, boolean>>({})
+  const [failed, setFailed] = useState<Record<string, boolean>>({})
 
   if (rows.length === 0) return <EmptyState title="暂无数据" compact icon="notice" />
 
@@ -93,16 +101,17 @@ function EngineeringResourceImages({ rows, engineeringId, engineeringName }: {
       <ul className="eng-resource-images">
         {rows.map((row) => {
           const fileName = row.file_name ?? '未命名'
-          const label = row.image_kind ? IMAGE_KIND_LABELS[row.image_kind] : '服务器图片'
+          const rowKey = String(row.id ?? fileName)
+          const label = (row.image_kind ? IMAGE_KIND_LABELS[row.image_kind] : undefined) ?? '服务器图片'
           const url = row.stored_path ? assetUrl(row.stored_path) : ''
           return (
-            <li className="eng-resource-images__item" key={row.id}>
+            <li className="eng-resource-images__item" key={rowKey}>
               <button
                 type="button"
-                className={`eng-resource-images__thumb${failed[row.id] ? ' is-failed' : ''}`}
+                className={`eng-resource-images__thumb${failed[rowKey] ? ' is-failed' : ''}`}
                 aria-label={`查看图片：${label} · ${fileName}`}
                 title="点击全屏查看"
-                onClick={() => setPreview({
+                onClick={() => url && setPreview({
                   url,
                   kind: 'image',
                   alt: `${engineeringName} · ${label}`,
@@ -111,12 +120,16 @@ function EngineeringResourceImages({ rows, engineeringId, engineeringName }: {
                   fileName,
                 })}
               >
-                <img
-                  src={url}
-                  alt=""
-                  loading="lazy"
-                  onError={() => setFailed((current) => ({ ...current, [row.id]: true }))}
-                />
+                {url ? (
+                  <img
+                    src={url}
+                    alt=""
+                    loading="lazy"
+                    onError={() => setFailed((current) => ({ ...current, [rowKey]: true }))}
+                  />
+                ) : (
+                  <span className="eng-resource-images__placeholder" aria-hidden="true" />
+                )}
               </button>
               <span className="eng-resource-images__caption" title={fileName}>{label}</span>
             </li>
@@ -241,14 +254,16 @@ export default function EngineeringDetail() {
   // const documents = live
   //   ? byField(DB_DATA.tender_data, 'tender_id', engineering.tender_id).filter((row) => row.is_deleted !== 1)
   //   : []
-  const recheckReports = live
+  const allRows = live
     ? byField(DB_DATA.file_attachment, 'business_id', engineering.id)
-      .filter((row) => row.business_type === 'project_type_recheck_report')
     : []
+  // 凡图片一律归到「工程图片」，避免后端 MIME 缺失或类型挂错时图片混进资料列表
+  const recheckReports = allRows.filter(
+    (row) => row.business_type === 'project_type_recheck_report' && !rowIsImage(row),
+  )
   // 与 listEngineeringImages 同源同规则：只取该工程量绑定的图片附件，
   // 避免把非图片附件混进缩略图网格导致预览失败
-  const attachments = byField(DB_DATA.file_attachment, 'business_id', engineering.id)
-    .filter((row) => row.business_type === 'project_type_icon' && /^image\//i.test(row.content_type ?? ''))
+  const attachments = allRows.filter((row) => rowIsImage(row))
 
   const resourceGroups = [
     { label: '关联资料', rows: [ ...recheckReports] as ResourceRow[], images: false },
@@ -336,35 +351,19 @@ export default function EngineeringDetail() {
           )
           const key = `${row.business_type ?? 'tender_data'}-${row.id}`
           if (row.stored_path && row.file_name) {
+            const attachment = {
+              url: assetUrl(row.stored_path),
+              fileName: row.file_name,
+              isPdf: row.content_type === 'application/pdf',
+              isImage: row.content_type?.startsWith('image/') ?? false,
+            }
             return (
               <li key={key} className="eng-resource-list__item">
                 {content}
-                <button
-                  type="button"
-                  className="eng-resource-list__download"
-                  aria-label={`下载：${rawTitle}`}
-                  title={`下载：${rawTitle}`}
-                  onClick={async () => {
-                    setDownloadNotice(`正在下载：${rawTitle}`)
-                    const outcome = await downloadKnowledgeAttachment({
-                      url: assetUrl(row.stored_path!),
-                      fileName: row.file_name!,
-                      isPdf: row.content_type === 'application/pdf',
-                      isImage: row.content_type?.startsWith('image/') ?? false,
-                    })
-                    setDownloadNotice(outcome === 'saved'
-                      ? `已开始下载：${rawTitle}`
-                      : outcome === 'opened'
-                        ? `已在新窗口打开：${rawTitle}`
-                        : `下载失败：${rawTitle}`)
-                  }}
-                >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-                    <path d="M12 3.5v11" />
-                    <path d="m7.5 10 4.5 4.5 4.5-4.5" />
-                    <path d="M4.5 17.5v3h15v-3" />
-                  </svg>
-                </button>
+                <AttachmentActionButton
+                  attachment={attachment}
+                  onNotice={(text) => setDownloadNotice(text)}
+                />
               </li>
             )
           }

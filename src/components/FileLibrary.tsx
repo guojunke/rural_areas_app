@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import QuickIcon from './QuickIcon'
+import AttachmentActionButton from './AttachmentActionButton'
 import {
-  deleteKnowledgeDocument, downloadKnowledgeAttachment, requestKnowledgeRefresh,
+  deleteKnowledgeDocument, requestKnowledgeRefresh,
   type KnowledgeDocument, type KnowledgeKind,
 } from '../services/knowledgeApi'
 import './FileLibrary.css'
@@ -67,7 +68,6 @@ export default function FileLibrary({ docs, kind, loading, canDelete }: FileLibr
   const [query, setQuery] = useState('')
   const [debouncedQuery, setDebouncedQuery] = useState('')
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
-  const [downloadingId, setDownloadingId] = useState<string | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
   const sentinelRef = useRef<HTMLDivElement>(null)
   const lastLoadScrollRef = useRef(0)
@@ -115,34 +115,6 @@ export default function FileLibrary({ docs, kind, loading, canDelete }: FileLibr
     const timer = window.setTimeout(() => setNotice(null), 3200)
     return () => window.clearTimeout(timer)
   }, [notice])
-
-  async function handleDownload(doc: KnowledgeDocument, index: number): Promise<void> {
-    if (downloadingId) return
-    const attachment = doc.attachments[index] ?? doc.attachments[0]
-    if (!attachment) {
-      setNotice({
-        text: doc.source === 'demo' ? '演示数据没有可下载的附件' : '该文件暂无附件',
-        tone: 'error',
-      })
-      return
-    }
-    setDownloadingId(doc.id)
-    setNotice({ text: `正在下载：${attachment.fileName}`, tone: 'info' })
-    try {
-      const outcome = await downloadKnowledgeAttachment(attachment)
-      setNotice(
-        outcome === 'saved'
-          ? { text: `已开始下载：${attachment.fileName}`, tone: 'success' }
-          : outcome === 'opened'
-            ? { text: `已在新窗口打开：${attachment.fileName}`, tone: 'info' }
-            : { text: `下载失败：${attachment.fileName}`, tone: 'error' },
-      )
-    } catch {
-      setNotice({ text: '下载失败，请稍后重试', tone: 'error' })
-    } finally {
-      setDownloadingId(null)
-    }
-  }
 
   async function remove(doc: KnowledgeDocument): Promise<void> {
     if (!window.confirm(`确认删除「${doc.title}」及其全部附件？该操作不可撤销。`)) return
@@ -199,7 +171,7 @@ export default function FileLibrary({ docs, kind, loading, canDelete }: FileLibr
           <>
             <ul className="file-lib__items">
               {visibleDocs.map((doc) => {
-                const downloading = downloadingId === doc.id
+                const attachment = doc.attachments[0]
                 // 列表主名称展示真实附件名，业务标题（后端 fileName）作为副信息保留
                 const displayName = doc.realName || doc.title
                 return (
@@ -228,19 +200,22 @@ export default function FileLibrary({ docs, kind, loading, canDelete }: FileLibr
                       </span>
                     </button>
                     <div className="file-lib__row-actions">
-                      <button
-                        type="button"
-                        className={`file-lib__action${downloading ? ' is-downloading' : ''}`}
-                        onClick={() => void handleDownload(doc, 0)}
-                        disabled={downloadingId !== null}
-                        aria-busy={downloading}
-                        aria-label={downloading ? `正在下载：${doc.title}` : `下载：${doc.title}`}
-                        title={downloading ? '正在下载' : '下载首个附件'}
-                      >
-                        {downloading ? (
-                          <><span className="file-lib__spinner" aria-hidden="true" /><span className="file-lib__download-text">下载中</span></>
-                        ) : <IconDownload />}
-                      </button>
+                      {attachment ? (
+                        <AttachmentActionButton
+                          attachment={attachment}
+                          onNotice={(text, tone) => setNotice({ text, tone })}
+                        />
+                      ) : (
+                        <button
+                          type="button"
+                          className="file-lib__action"
+                          disabled
+                          aria-label={doc.source === 'demo' ? '演示数据没有可下载的附件' : '该文件暂无附件'}
+                          title={doc.source === 'demo' ? '演示数据没有可下载的附件' : '该文件暂无附件'}
+                        >
+                          <IconDownload />
+                        </button>
+                      )}
                       {canDelete && doc.source === 'live' && (
                         <button
                           type="button"

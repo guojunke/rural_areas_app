@@ -1,0 +1,90 @@
+.attachment-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-pill);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.attachment-action:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* 纯图标方形按钮：列表行内复用 */
+.attachment-action--icon {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.attachment-action--icon svg {
+  width: 18px;
+  height: 18px;
+}
+.attachment-action--icon:hover:not(:disabled) {
+  background: var(--color-surface-tint);
+  color: var(--color-accent-strong);
+}
+
+/* 带文案按钮：详情操作区复用主按钮外观 */
+.attachment-action--button {
+  flex: 0 0 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  white-space: nowrap;
+  color: var(--color-on-accent);
+  background: var(--color-accent-strong);
+  box-shadow: var(--shadow-1);
+}
+.attachment-action--button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background: var(--color-accent-strong-hover);
+  box-shadow: var(--shadow-2);
+}
+.attachment-action--button:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: var(--shadow-1);
+}
+
+/* 次按钮（ghost）：与主按钮并排，白底描边、强调色文字 */
+.attachment-action--button.attachment-action--ghost {
+  color: var(--color-accent-strong);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: none;
+}
+.attachment-action--button.attachment-action--ghost:hover:not(:disabled) {
+  background: var(--color-surface-tint);
+  box-shadow: none;
+}
+
+.attachment-action__spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: attachment-action-spin 0.7s linear infinite;
+}
+
+@keyframes attachment-action-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 640px) {
+  .attachment-action--icon {
+    width: 32px;
+    height: 32px;
+  }
+}

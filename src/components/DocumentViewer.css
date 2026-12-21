@@ -200,8 +200,12 @@
   overflow-wrap: anywhere;
   line-height: 1.7;
 }
-/* 说明按语义分句折行，避免把「查看」这类词拆到两行 */
-.doc-viewer__placeholder-phrase { white-space: nowrap; }
+/* 说明文字允许折行：长句 / 长文件名按字符兜底换行，避免超出卡片右边界 */
+.doc-viewer__placeholder-phrase {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
 .doc-viewer__sheet-icon {
   display: grid;
   place-items: center;

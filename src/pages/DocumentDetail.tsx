@@ -6,10 +6,12 @@ import EmptyState from '../components/EmptyState'
 import FieldGrid from '../components/FieldGrid'
 import QuickIcon from '../components/QuickIcon'
 import DocumentViewer from '../components/DocumentViewer'
+import AttachmentActionButton from '../components/AttachmentActionButton'
+import { isNativeApp } from '../services/attachment'
 import { LEVEL_LABELS } from '../constant/mockDocuments'
 import {
-  deleteKnowledgeDocument, downloadKnowledgeAttachment, findKnowledgeDocument,
-  requestKnowledgeRefresh, KIND_TYPE, useKnowledgeMeta, useKnowledgeVersion, type KnowledgeDocument,
+  deleteKnowledgeDocument, findKnowledgeDocument,
+  requestKnowledgeRefresh, KIND_TYPE, useKnowledgeMeta, useKnowledgeVersion,
 } from '../services/knowledgeApi'
 import './ListPage.css'
 import './DocumentDetail.css'
@@ -22,7 +24,6 @@ export default function DocumentDetail() {
   const meta = useKnowledgeMeta()
   const { user } = useAuth()
   const [attachIndex, setAttachIndex] = useState(0)
-  const [downloading, setDownloading] = useState(false)
   const [notice, setNotice] = useState<{ text: string; tone: 'success' | 'info' | 'error' } | null>(null)
   /** PDF 沉浸全屏：只切换外层样式，阅读器仍是同一实例，不会重新解析 PDF */
   const [immersive, setImmersive] = useState(false)
@@ -74,31 +75,8 @@ export default function DocumentDetail() {
   const isPlaceholder = !attachment || (!attachment.isPdf && !attachment.isImage)
   const isImage = attachment?.isImage ?? false
   const isPdfEntry = attachment?.isPdf === true && !immersive
-
-  async function handleDownload(target: KnowledgeDocument): Promise<void> {
-    if (downloading) return
-    const current = target.attachments[attachIndex] ?? target.attachments[0]
-    if (!current) {
-      setNotice({ text: target.source === 'demo' ? '演示数据没有可下载的附件' : '该文件暂无附件', tone: 'error' })
-      return
-    }
-    setDownloading(true)
-    setNotice({ text: `正在下载：${current.fileName}`, tone: 'info' })
-    try {
-      const outcome = await downloadKnowledgeAttachment(current)
-      setNotice(
-        outcome === 'saved'
-          ? { text: `已开始下载：${current.fileName}`, tone: 'success' }
-          : outcome === 'opened'
-            ? { text: `已在新窗口打开：${current.fileName}`, tone: 'info' }
-            : { text: `下载失败：${current.fileName}`, tone: 'error' },
-      )
-    } catch {
-      setNotice({ text: '下载失败，请稍后重试', tone: 'error' })
-    } finally {
-      setDownloading(false)
-    }
-  }
+  const native = isNativeApp()
+  const otherAttachment = Boolean(attachment && !attachment.isPdf && !attachment.isImage)
 
   return (
     <main className="shell list-page">
@@ -149,19 +127,26 @@ export default function DocumentDetail() {
       </section>
 
       <div className="document-preview__actions">
-        <button
-          type="button"
-          className="btn btn--primary"
-          disabled={doc.attachments.length === 0 || downloading}
-          aria-busy={downloading}
-          aria-label={attachment ? `下载 ${attachment.fileName}` : '下载文件'}
-          title={attachment?.fileName}
-          onClick={() => void handleDownload(doc)}
-        >
-          {downloading
-            ? <><span className="file-lib__spinner" aria-hidden="true" /> 正在下载…</>
-            : '↓ 下载文件'}
-        </button>
+        {/* 其他格式：壳内可用系统应用打开，同时提供下载；浏览器只保留下载。PDF / 图片直接给下载入口 */}
+        {attachment && otherAttachment && native && (
+          <AttachmentActionButton
+            attachment={attachment}
+            action="open"
+            variant="button"
+            label="用其他应用打开"
+            onNotice={(text, tone) => setNotice({ text, tone })}
+          />
+        )}
+        {attachment && (
+          <AttachmentActionButton
+            attachment={attachment}
+            action="download"
+            variant="button"
+            label="下载文件"
+            className={otherAttachment && native ? 'attachment-action--ghost' : undefined}
+            onNotice={(text, tone) => setNotice({ text, tone })}
+          />
+        )}
         {canDelete && doc.source === 'live' && (
           <button
             type="button"

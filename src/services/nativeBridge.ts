@@ -1,6 +1,6 @@
 /**
  * 安卓 WebView 注入的原生桥。App 外壳在 HomeScreen.kt 里通过
- * addJavascriptInterface(obj, "BiyangBridge") 暴露 refresh / downloadImage / amapNavigate。
+ * addJavascriptInterface(obj, "BiyangBridge") 暴露 refresh / downloadImage / openFile / amapNavigate。
  * 纯浏览器打开时该对象不存在，各能力自行降级为 H5 实现。
  *
  * window.BiyangBridge 的类型在本文件统一声明，其它 services 只使用、不再重复声明
@@ -15,8 +15,10 @@ declare global {
     BiyangBridge?: {
       /** 清缓存 + 换 cache-buster 重载当前入口（保留登录态） */
       refresh?: () => void
-      /** 附件/图片下载，payload 为 JSON 字符串 { url, fileName, token? } */
+      /** 附件/图片下载落盘，payload 为 JSON 字符串 { url, fileName, token? } */
       downloadImage?: (payload: string) => void
+      /** 下载附件到缓存并用系统应用打开，payload 为 JSON 字符串 { url, fileName, mime?, token? }；无应用可打开时原生回落下载 */
+      openFile?: (payload: string) => void
       /** 高德导航，payload 为 JSON 字符串 { lng, lat, name, mode }（GCJ-02），未装高德时原生降级网页版 */
       amapNavigate?: (payload: string) => void
     }

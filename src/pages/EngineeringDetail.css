@@ -124,6 +124,13 @@
   transition: transform var(--dur-fast) var(--ease-out);
 }
 
+.eng-resource-images__placeholder {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--color-surface-tint);
+}
+
 .eng-resource-images__thumb:hover img { transform: scale(1.04); }
 .eng-resource-images__thumb:focus-visible { outline: 2px solid var(--color-accent-strong); outline-offset: 2px; }
 

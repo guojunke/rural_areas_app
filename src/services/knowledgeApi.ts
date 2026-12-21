@@ -14,7 +14,8 @@
  */
 import { useSyncExternalStore } from 'react'
 import { policyDocuments, standardDocuments, type MockDocument } from '../constant/mockDocuments'
-import { apiFileUrl, apiGet, apiPost, apiToken, apiUpload, ApiError } from './apiClient'
+import { apiFileUrl, apiGet, apiPost, apiUpload, ApiError } from './apiClient'
+import { downloadAttachment } from './attachment'
 
 export type KnowledgeKind = 'policy' | 'standard'
 
@@ -287,35 +288,15 @@ export async function deleteKnowledgeDocument(doc: KnowledgeDocument): Promise<v
 /** 下载结果：saved=已落盘，opened=回退到新窗口打开，failed=失败 */
 export type DownloadOutcome = 'saved' | 'opened' | 'failed'
 
-/** 下载附件：后端 /file/download 是 inline，前端用 Blob + a[download] 强制落盘 */
+/** 下载附件：壳内存下载目录 / 相册，浏览器 Blob 落盘 / 新窗口；不调起其他应用 */
 export async function downloadKnowledgeAttachment(attachment: KnowledgeAttachment): Promise<DownloadOutcome> {
-  const fileName = attachment.fileName || 'document.pdf'
-  const token = apiToken()
-  if (typeof window.BiyangBridge?.downloadImage === 'function') {
-    window.BiyangBridge.downloadImage(JSON.stringify({ url: attachment.url, fileName, token }))
-    return 'saved'
-  }
-  try {
-    const headers = new Headers({ Accept: '*/*' })
-    if (token) headers.set('token', token)
-    const response = await fetch(attachment.url, { headers })
-    if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    const blob = await response.blob()
-    if (/^(application\/json|text\/html)/i.test(blob.type)) {
-      throw new Error('服务器未返回附件文件')
-    }
-    const objectUrl = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = objectUrl
-    link.download = fileName
-    link.rel = 'noopener'
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500)
-    return 'saved'
-  } catch {
-    const opened = window.open(attachment.url, '_blank', 'noopener,noreferrer')
-    return opened ? 'opened' : 'failed'
-  }
+  const url = attachment.url || (attachment.fileName ? apiFileUrl(attachment.fileName) : '')
+  if (!url) return 'failed'
+  const outcome = await downloadAttachment({
+    url,
+    fileName: attachment.fileName || '附件',
+    isPdf: attachment.isPdf,
+    isImage: attachment.isImage,
+  })
+  return outcome === 'saved' ? 'saved' : outcome === 'opened-web' ? 'opened' : 'failed'
 }

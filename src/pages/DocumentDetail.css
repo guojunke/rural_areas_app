@@ -42,11 +42,12 @@
 }
 /* 移动端媒体查询里的固定高度同样要让位给占位态（选择器优先级更高） */
 
-/* 沉浸全屏：同一阅读器实例铺满视口，PDF 不重新加载；Esc 或工具条退出 */
+/* 沉浸全屏：同一阅读器实例铺满视口，PDF 不重新加载；Esc 或工具条退出。
+   层级需高于吸顶面包屑（z-index 20000），否则阅读器顶部工具条/首页被面包屑压住。 */
 .document-preview.is-immersive {
   position: fixed;
   inset: 0;
-  z-index: 1050;
+  z-index: 20010;
   display: flex;
   flex-direction: column;
   margin: 0;

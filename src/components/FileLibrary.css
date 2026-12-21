@@ -1,7 +1,7 @@
 /* 分类文件列表：搜索框 + 紧凑列表，政策 / 规范共用同一套视觉 */
 .file-lib {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 
 .file-lib__toolbar {
@@ -207,7 +207,7 @@
   align-items: center;
   gap: 4px;
   flex: none;
-  padding-right: 14px;
+  padding-right: 16px;
 }
 .file-lib__action {
   display: grid;

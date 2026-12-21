@@ -5,6 +5,7 @@ import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs'
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
 import QuickIcon from './QuickIcon'
 import MediaLightbox from './MediaLightbox'
+import { isNativeApp } from '../services/attachment'
 import type { MediaItem } from './media'
 import { downloadKnowledgeAttachment, type KnowledgeAttachment, type KnowledgeKind } from '../services/knowledgeApi'
 import './DocumentViewer.css'
@@ -206,6 +207,7 @@ export default function DocumentViewer({
   }
 
   if (viewerKind === 'other') {
+    const native = isNativeApp()
     return (
       <div className={`doc-viewer doc-viewer--placeholder ${className}`} data-doc-viewer="other">
         <div className="doc-viewer__placeholder" role="status">
@@ -215,10 +217,17 @@ export default function DocumentViewer({
             {attachment.fileName}
           </span>
           <span className="doc-viewer__placeholder-desc">
-            <span className="doc-viewer__placeholder-phrase">PDF 和图片可直接在线查看，</span>
-            <wbr />
-            <span className="doc-viewer__placeholder-phrase">其他格式请下载后查看。</span>
+            {native ? (
+              <>
+                <span className="doc-viewer__placeholder-phrase">Word、表格、压缩包等格式可调用系统应用打开，</span>
+                <wbr />
+                <span className="doc-viewer__placeholder-phrase">也可下载到本地后查看。</span>
+              </>
+            ) : (
+              <span className="doc-viewer__placeholder-phrase">暂不支持在线查看，可下载到本地后用其他应用打开。</span>
+            )}
           </span>
+          {notice && <p className="doc-viewer__foot" role="status" aria-live="polite">{notice}</p>}
         </div>
       </div>
     )
