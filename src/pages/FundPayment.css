@@ -1,0 +1,332 @@
+/* 资金拨付：业主查看当前启用的表格，SheetJS 只读预览（支持缩放、滚动与全屏） */
+.fund-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.fund-page__status {
+  padding: var(--space-6) 0;
+  color: var(--color-muted);
+  font-size: var(--type-sm);
+  text-align: center;
+}
+
+.fund-page__error {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-size: var(--type-sm);
+  text-align: center;
+}
+
+.fund-page__error button {
+  min-height: 38px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-accent-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-strong);
+  color: var(--color-on-accent);
+  font-size: var(--type-xs);
+  cursor: pointer;
+}
+
+.fund-page__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-1);
+}
+
+.fund-page__meta-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+
+.fund-page__file-name {
+  max-width: min(70vw, 560px);
+  overflow: hidden;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--type-md);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fund-page__time,
+.fund-page__hint {
+  color: var(--color-muted);
+  font-size: var(--type-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.fund-page__meta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.fund-page__fullscreen-btn {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-accent-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-accent-strong);
+  font: inherit;
+  font-size: var(--type-xs);
+  cursor: pointer;
+}
+
+.fund-page__sheet-area {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+}
+
+.fund-page__tabs {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.fund-page__tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.fund-page__tab {
+  flex: none;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--type-xs);
+  cursor: pointer;
+}
+
+.fund-page__tab.is-active {
+  border-color: var(--color-accent-strong);
+  background: var(--color-accent-strong);
+  color: var(--color-on-accent);
+}
+
+.fund-page__tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.fund-page__sheet-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: var(--type-2xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fund-page__zoom {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.fund-page__zoom button {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--type-sm);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.fund-page__zoom button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.fund-page__zoom .fund-page__zoom-value {
+  min-width: 60px;
+  font-size: var(--type-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.fund-page__viewer {
+  position: relative;
+  height: min(64vh, 620px);
+  min-height: 320px;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: #fff;
+  box-shadow: var(--shadow-1);
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  /* 交给自定义双指缩放处理，避免浏览器整页缩放打架；单指仍可自由滚动 */
+  touch-action: pan-x pan-y;
+}
+
+.fund-page__canvas {
+  position: relative;
+}
+
+.fund-page__sheet {
+  width: max-content;
+  transform-origin: top left;
+}
+
+.fund-page__sheet table {
+  border-collapse: collapse;
+  background: #fff;
+  color: #1f2937;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.fund-page__sheet td,
+.fund-page__sheet th {
+  min-width: 84px;
+  max-width: 280px;
+  padding: 6px 10px;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  white-space: pre-wrap;
+  word-break: break-word;
+  vertical-align: middle;
+}
+
+.fund-page__sheet td[colspan],
+.fund-page__sheet td[rowspan] {
+  max-width: none;
+}
+
+/* 全屏覆盖层：仅当前工作表表格内容铺满全屏，控制按钮悬浮在内容之上（类似地图全屏） */
+.fund-page__fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  overflow: hidden;
+  background: #fff;
+}
+
+.fund-page__fullscreen .fund-page__viewer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.fund-page__fullscreen-top {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 10px var(--space-3);
+  padding-top: calc(10px + env(safe-area-inset-top));
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.94), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+
+.fund-page__fullscreen-title {
+  min-width: 0;
+  overflow: hidden;
+  padding: 6px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--type-2xs);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+
+.fund-page__fullscreen-exit {
+  flex: none;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--type-xs);
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: var(--shadow-1);
+}
+
+.fund-page__fullscreen-controls {
+  position: absolute;
+  right: var(--space-3);
+  bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+
+.fund-page__zoom--float {
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: var(--shadow-1);
+  pointer-events: auto;
+}
+
+/* 移动端 WebView：按实际视口高度预留页头与信息条，让表格自身滚动 */
+@media (max-width: 720px) {
+  .fund-page__viewer {
+    height: max(320px, calc(var(--app-vh, 100vh) - 320px));
+  }
+
+  .fund-page__file-name {
+    max-width: 100%;
+    font-size: var(--type-sm);
+  }
+
+  .fund-page__meta-main {
+    width: 100%;
+  }
+
+  .fund-page__meta-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

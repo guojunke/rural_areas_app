@@ -11,6 +11,7 @@ import CatalogProvider from '../context/CatalogProvider'
 import {
   Search, Knowledge, Projects, ProjectDetail,   Tenders, TenderDetail, TenderEngineering,
   Engineering, EngineeringDetail, Documents, DocumentDetail, AttachmentViewer, WorkLogs, WorkLogDetail, Approvals, ApprovalDetail, Notices, NoticeDetail,
+  FundPayment,
 } from './lazyPages'
 
 function withSuspense(element: ReactNode) {
@@ -49,6 +50,7 @@ export const routes: RouteObject[] = [
       { path: '/approvals/detail/:engineeringId/:nodeKey', element: withSuspense(<ApprovalDetail />) },
       { path: '/notices', element: withSuspense(<Notices />) },
       { path: '/notices/detail/:id', element: withSuspense(<NoticeDetail />) },
+      { path: '/fund-payment', element: withSuspense(<FundPayment />) },
       { path: '*', element: <NotFound /> },
     ],
   },

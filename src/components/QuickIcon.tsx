@@ -133,6 +133,13 @@ const paths: Record<string, ReactNode> = {
       <path d="m15.4 17.1 0.9 0.9 1.6-1.7" />
     </>
   ),
+  fund: (
+    <>
+      <rect x="3" y="6" width="18" height="13" rx="2.5" />
+      <path d="M3 10h18M16 14.5h2.5" />
+      <circle cx="8" cy="14.5" r="1.6" />
+    </>
+  ),
 }
 
 export default function QuickIcon({ name }: QuickIconProps) {

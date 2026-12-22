@@ -49,6 +49,8 @@ const infoEntries: InfoEntry[] = [
   { key: 'supervision-log', label: '监理日志', icon: 'supervision-log', to: '/work-logs/supervision', badgeKey: 'supervisionLog' },
   { key: 'approval', label: '节点审批', shortLabel: '节点审批', ariaLabel: '监理施工节点审批', icon: 'approval', to: '/approvals', badgeKey: 'approvals' },
   { key: 'notice', label: '监理通知单', ariaLabel: '监理通知单', icon: 'notice-order', to: '/notices', badgeKey: 'notices' },
+  // 资金拨付：仅业主可见（角色过滤规则见 constant/homeMenu.ts）
+  { key: 'fund-payment', label: '资金拨付', icon: 'fund', to: '/fund-payment' },
 ]
 
 const BADGE_LABELS = {
