@@ -1,18 +1,22 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { DB_DATA, alive } from '../constant/rural_areas-data'
 import { engineeringTypeLabel } from '../constant/business'
 import {
   PRECISE_ACCURACY_M,
+  amapNavigationUrl,
   hasAMapKey,
   isTrustedLocation,
   loadAMap,
   locationAccuracyHint,
+  openAmapNavigation,
   requestAMapLocation,
   requestNativeLocation,
 } from '../services/amap'
 import { hasNativeLocation } from '../services/nativeBridge'
 import { engineeringPosition, readApiPoints, type GeoPosition } from '../services/position'
 import { useCatalogVersion } from '../services/catalogStore'
+import { engineeringDetailPath } from '../router/paths'
 import './LocationMap.css'
 
 export type MapPoint = {
@@ -40,6 +44,8 @@ type LocationMapProps = {
   onLocate?: (position: GeoPosition) => void
   compact?: boolean
   ariaLabel?: string
+  /** 弹框内点位名称是否可点击跳转工程详情（默认 true；详情页自身地图传 false，仅保留导航） */
+  nameLinkToDetail?: boolean
 }
 
 /**
@@ -104,8 +110,10 @@ export default function LocationMap({
   onLocate,
   compact = false,
   ariaLabel = '工程点位与当前位置地图',
+  nameLinkToDetail = true,
 }: LocationMapProps) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const navigate = useNavigate()
   const mapRef = useRef<any>(null)
   const infoWindowRef = useRef<any>(null)
   /** 点位标记按 id 复用：目录刷新只增删差异点，绝不重建地图实例 */
@@ -443,17 +451,70 @@ export default function LocationMap({
         if (!infoWindow) return
         const content = document.createElement('div')
         content.className = 'amap-info-card'
-        content.innerHTML =
-          `<button type="button" class="amap-info-close" aria-label="关闭" title="关闭">×</button>` +
-          `<div class="amap-info-body">` +
-          `<strong class="amap-info-name">${current.name}</strong>` +
-          `<span class="amap-info-type">${engineeringTypeLabel(current.type)}</span>` +
-          `</div>`
-        const closeBtn = content.querySelector('.amap-info-close')
-        closeBtn?.addEventListener('click', (event) => {
+
+        const closeBtn = document.createElement('button')
+        closeBtn.type = 'button'
+        closeBtn.className = 'amap-info-close'
+        closeBtn.setAttribute('aria-label', '关闭')
+        closeBtn.title = '关闭'
+        closeBtn.textContent = '×'
+        closeBtn.addEventListener('click', (event) => {
           event.stopPropagation()
           infoWindow.close()
         })
+
+        const body = document.createElement('div')
+        body.className = 'amap-info-body'
+
+        // 首页允许点击名称跳转工程详情；详情页地图只保留导航，名称用普通文本
+        const numericId = typeof current.id === 'number' ? current.id : Number(current.id)
+        const detailPath = nameLinkToDetail && Number.isFinite(numericId)
+          ? engineeringDetailPath(numericId, current.tenderId ?? undefined, current.type)
+          : null
+        const nameEl = document.createElement(detailPath ? 'a' : 'strong')
+        nameEl.className = `amap-info-name${detailPath ? ' amap-info-name--link' : ''}`
+        nameEl.textContent = current.name
+        if (detailPath) {
+          const link = nameEl as HTMLAnchorElement
+          link.href = detailPath
+          link.title = '查看工程详情'
+          link.addEventListener('click', (event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            infoWindow.close()
+            navigate(detailPath)
+          })
+        }
+
+        const metaRow = document.createElement('div')
+        metaRow.className = 'amap-info-meta'
+        const typeEl = document.createElement('span')
+        typeEl.className = 'amap-info-type'
+        typeEl.textContent = engineeringTypeLabel(current.type)
+        metaRow.append(typeEl)
+
+        // 导航：与工程详情页导航按钮同一套逻辑（原生桥优先，浏览器走网页版兜底）
+        const position: GeoPosition = { lng: current.lng, lat: current.lat }
+        const navEl = document.createElement('a')
+        navEl.className = 'amap-info-nav'
+        navEl.href = amapNavigationUrl(position, current.name)
+        navEl.target = '_blank'
+        navEl.rel = 'noopener noreferrer'
+        navEl.title = '在高德地图中导航'
+        navEl.setAttribute('aria-label', `在高德地图中导航到${current.name}`)
+        navEl.innerHTML =
+          '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+          '<path d="M20.5 3.5 3.5 10.8l7.2 2.5 2.5 7.2z"/>' +
+          '<path d="m10.7 13.3 9.8-9.8"/>' +
+          '</svg><span>导航</span>'
+        navEl.addEventListener('click', (event) => {
+          event.stopPropagation()
+          if (openAmapNavigation(position, current.name)) event.preventDefault()
+        })
+        metaRow.append(navEl)
+        body.append(nameEl, metaRow)
+
+        content.append(closeBtn, body)
         infoWindow.setContent(content)
         infoWindow.open(map, [current.lng, current.lat])
       })
@@ -465,7 +526,7 @@ export default function LocationMap({
       marker.setMap(null)
       markersRef.current.delete(id)
     }
-  }, [currentPoints, mapState])
+  }, [currentPoints, mapState, navigate, nameLinkToDetail])
 
   return (
     <div

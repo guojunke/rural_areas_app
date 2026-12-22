@@ -272,11 +272,73 @@
 .amap-info-name {
   color: var(--color-text, #1f2a37);
   font-weight: 600;
+  text-decoration: none;
+}
+
+.amap-info-name--link {
+  color: var(--color-accent-strong, #1179b0);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.amap-info-name--link:hover {
+  color: var(--color-accent, #1a8fc9);
+}
+
+.amap-info-name--link:focus-visible {
+  outline: 2px solid var(--color-accent-strong, #1179b0);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.amap-info-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 2px;
 }
 
 .amap-info-type {
   color: var(--color-muted, #6b7280);
   font-size: 12px;
+}
+
+.amap-info-nav {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--color-border-strong, #e3e8ef);
+  border-radius: var(--radius-pill, 999px);
+  background: var(--color-surface, #fff);
+  color: var(--color-accent-strong, #1179b0);
+  font-size: 12px;
+  line-height: 1;
+  text-decoration: none;
+  transition: background-color var(--dur-fast, 0.15s) var(--ease-out, ease);
+}
+
+.amap-info-nav:hover {
+  background: var(--color-surface-tint, #f1f5f9);
+}
+
+.amap-info-nav:focus-visible {
+  outline: 2px solid var(--color-accent-strong, #1179b0);
+  outline-offset: 2px;
+}
+
+.amap-info-nav svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .amap-info-close {

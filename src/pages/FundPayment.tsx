@@ -323,6 +323,18 @@ export default function FundPayment() {
           anchorRef={anchorRef}
           onZoomAt={zoomAt}
         />
+
+        <button
+          type="button"
+          className="fund-page__expand"
+          onClick={() => setFullscreen(true)}
+          aria-label="全屏查看表格"
+          title="全屏查看表格"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M9 4H4v5M15 4h5v5M20 15v5h-5M4 15v5h5" />
+          </svg>
+        </button>
       </div>
     )
   }
@@ -367,13 +379,6 @@ export default function FundPayment() {
             </div>
             <div className="fund-page__meta-actions">
               <span className="fund-page__hint">只读预览 · 双指/滚轮缩放</span>
-              <button
-                type="button"
-                className="fund-page__fullscreen-btn"
-                onClick={() => setFullscreen(true)}
-              >
-                全屏查看
-              </button>
             </div>
           </div>
 
@@ -395,13 +400,6 @@ export default function FundPayment() {
                 <span className="fund-page__fullscreen-title" title={currentSheet?.name}>
                   {currentSheet?.name} · 共 {currentSheet?.rowCount ?? 0} 行
                 </span>
-                <button
-                  type="button"
-                  className="fund-page__fullscreen-exit"
-                  onClick={() => setFullscreen(false)}
-                >
-                  退出全屏
-                </button>
               </div>
 
               <div className="fund-page__fullscreen-controls">
@@ -432,6 +430,19 @@ export default function FundPayment() {
                   </button>
                 </div>
               </div>
+
+              <button
+                type="button"
+                className="fund-page__expand fund-page__expand--active"
+                onClick={() => setFullscreen(false)}
+                aria-label="退出全屏"
+                aria-pressed="true"
+                title="退出全屏"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M4 9h5V4M20 9h-5V4M15 20v-5h5M9 20v-5H4" />
+                </svg>
+              </button>
             </div>,
             document.body,
           )}

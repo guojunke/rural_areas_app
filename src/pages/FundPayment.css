@@ -82,19 +82,8 @@
   gap: var(--space-2);
 }
 
-.fund-page__fullscreen-btn {
-  min-height: 36px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-accent-strong);
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--color-accent-strong);
-  font: inherit;
-  font-size: var(--type-xs);
-  cursor: pointer;
-}
-
 .fund-page__sheet-area {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -237,6 +226,61 @@
   background: #fff;
 }
 
+/* 悬浮全屏按钮：参考地图控件，位于表格区域右下角 */
+.fund-page__expand {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--color-accent-strong);
+  box-shadow: var(--shadow-2);
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+}
+
+.fund-page__expand:hover {
+  background: #fff;
+  transform: translateY(-1px);
+}
+
+.fund-page__expand:focus-visible {
+  outline: 2px solid var(--color-accent-strong);
+  outline-offset: 2px;
+}
+
+.fund-page__expand svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fund-page__expand--active {
+  border-color: var(--color-accent-strong);
+  background: var(--color-accent-strong);
+  color: #fff;
+}
+
+.fund-page__expand--active:hover {
+  background: var(--color-accent-strong);
+}
+
+.fund-page__fullscreen .fund-page__expand {
+  right: max(var(--space-3), env(safe-area-inset-right, 0px));
+  bottom: max(var(--space-3), env(safe-area-inset-bottom, 0px));
+}
+
 .fund-page__fullscreen .fund-page__viewer {
   position: absolute;
   inset: 0;
@@ -279,25 +323,10 @@
   pointer-events: auto;
 }
 
-.fund-page__fullscreen-exit {
-  flex: none;
-  min-height: 36px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.92);
-  color: var(--color-text);
-  font: inherit;
-  font-size: var(--type-xs);
-  cursor: pointer;
-  pointer-events: auto;
-  box-shadow: var(--shadow-1);
-}
-
 .fund-page__fullscreen-controls {
   position: absolute;
-  right: var(--space-3);
-  bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+  bottom: max(var(--space-3), env(safe-area-inset-bottom, 0px));
+  left: max(var(--space-3), env(safe-area-inset-left, 0px));
   pointer-events: none;
 }
 

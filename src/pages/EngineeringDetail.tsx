@@ -455,6 +455,7 @@ export default function EngineeringDetail() {
               autoLocate={!savedPosition}
               onLocate={handleLocated}
               compact
+              nameLinkToDetail={false}
               ariaLabel={`${engineering.name}位置地图`}
             />
             <div className="eng-position__footer">
