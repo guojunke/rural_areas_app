@@ -12,6 +12,12 @@
 declare global {
   interface Window {
     BiyangApp?: { refresh: () => void }
+    /**
+     * 原生定位结果回调（由安卓壳通过 evaluateJavascript 调用）。
+     * payload 为 JSON 字符串：{ ok, lng, lat, accuracy, provider, elapsed } 或 { ok:false, code, message }。
+     * 坐标为 GCJ-02，可直接用于高德地图打点。
+     */
+    BiyangLocation?: (requestId: string, payload: string) => void
     BiyangBridge?: {
       /** 清缓存 + 换 cache-buster 重载当前入口（保留登录态） */
       refresh?: () => void
@@ -21,6 +27,11 @@ declare global {
       openFile?: (payload: string) => void
       /** 高德导航，payload 为 JSON 字符串 { lng, lat, name, mode }（GCJ-02），未装高德时原生降级网页版 */
       amapNavigate?: (payload: string) => void
+      /**
+       * 原生取一次定位：立即返回，结果异步回调 window.BiyangLocation(requestId, payload)。
+       * 坐标已在原生侧转成 GCJ-02，避开 WebView 里 H5 定位被降级成 IP 定位的问题。
+       */
+      getLocation?: (requestId: string) => void
     }
   }
 }
@@ -28,6 +39,14 @@ declare global {
 /** 当前是否运行在注入了原生桥的安卓 WebView 里。 */
 export function hasNativeBridge(): boolean {
   return typeof window.BiyangBridge?.refresh === 'function'
+}
+
+/**
+ * 当前是否可走原生定位。
+ * 老版本壳没有 getLocation 方法，返回 false 时调用方应回落高德 H5 定位。
+ */
+export function hasNativeLocation(): boolean {
+  return typeof window.BiyangBridge?.getLocation === 'function'
 }
 
 /**

@@ -1,0 +1,39 @@
+/* 标段详情页：与面包屑之间留出少许空隙，避免标题条直接贴住导航 */
+.tender-detail__overview {
+  margin-top: var(--space-2);
+}
+
+/* 详情已在折叠面板内，字段区不再重复画一层卡片边框，直接以分隔线呈现 */
+.tender-detail__overview .field-grid {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.tender-detail__overview .field-grid__item {
+  padding: var(--space-2) 0;
+  border-right: 0;
+}
+
+/* 面板内容区上下留白收紧，去掉与字段行的重复间距 */
+.tender-detail__overview .collapsible-panel__body {
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-2);
+}
+
+/* 最后一行不留分隔线，收尾干净 */
+.tender-detail__overview .field-grid__item:nth-last-child(-n + 2) {
+  border-bottom: 0;
+}
+
+@media (max-width: 480px) {
+  /* 单列时只去掉最后一行的线 */
+  .tender-detail__overview .field-grid__item:nth-last-child(-n + 2) {
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .tender-detail__overview .field-grid__item:last-child {
+    border-bottom: 0;
+  }
+}

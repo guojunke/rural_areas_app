@@ -68,7 +68,7 @@ export default defineConfig(({ mode }) => {
     base: mode === 'production' ? '/app/' : '/',
     server: {
       host: '0.0.0.0',   // 或 true
-      port: 5173,
+      port: 5174,
       proxy: {
         '/api': { target, changeOrigin: true, configure: stripCrossOriginHeaders },
         '/file': { target, changeOrigin: true, configure: stripCrossOriginHeaders },

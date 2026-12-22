@@ -42,6 +42,18 @@ export interface TenderRow {
   phone: string | null;
   standards: string | null;
   title: string | null;
+  /** 标段类别 */
+  category?: string | null;
+  /** 统一社会信用代码 */
+  credit_code?: string | null;
+  /** 单位性质 */
+  company_nature?: string | null;
+  /** 单位注册地址 */
+  registered_address?: string | null;
+  /** 单位负责人 */
+  unit_leader?: string | null;
+  /** 单位负责人联系方式 */
+  unit_leader_phone?: string | null;
   gmt_create: string;
   gmt_modified: string;
   is_deleted: number;
@@ -222,6 +234,12 @@ export const tenderRows: TenderRow[] = [
     phone: '16666666666',
     standards: null,
     title: null,
+    category: '施工',
+    credit_code: '91411726MA3X8P7K2B',
+    company_nature: '有限责任公司',
+    registered_address: '河南省驻马店市泌阳县产业集聚区兴业路 8 号',
+    unit_leader: '王建国',
+    unit_leader_phone: '0396-7888888',
     gmt_create: '2026-11-30 09:24:04',
     gmt_modified: '2026-11-30 09:24:04',
     is_deleted: 0,

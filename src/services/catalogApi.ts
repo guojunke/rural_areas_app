@@ -73,6 +73,12 @@ type ApiTender = {
   phone?: string | null
   standards?: string | null
   title?: string | null
+  category?: string | null
+  creditCode?: string | null
+  companyNature?: string | null
+  registeredAddress?: string | null
+  unitLeader?: string | null
+  unitLeaderPhone?: string | null
   projectTypeList?: ApiProjectType[] | null
 }
 
@@ -320,6 +326,12 @@ export async function loadCatalog(): Promise<CatalogLoadResult> {
         phone: text(apiTender.phone),
         standards: text(apiTender.standards),
         title: text(apiTender.title),
+        category: text(apiTender.category),
+        credit_code: text(apiTender.creditCode),
+        company_nature: text(apiTender.companyNature),
+        registered_address: text(apiTender.registeredAddress),
+        unit_leader: text(apiTender.unitLeader),
+        unit_leader_phone: text(apiTender.unitLeaderPhone),
         gmt_create: '', gmt_modified: '', is_deleted: 0,
       }
       db.tender.push(tender)

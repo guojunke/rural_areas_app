@@ -1,7 +1,8 @@
 import { useParams } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
-import FieldGrid from '../components/FieldGrid'
+import FieldGrid, { type Field } from '../components/FieldGrid'
+import CollapsiblePanel from '../components/CollapsiblePanel'
 import SubContentList from '../components/SubContentList'
 import { DB_DATA, alive, byField } from '../constant/rural_areas-data'
 import { engineeringTypeLabel } from '../constant/business'
@@ -9,6 +10,7 @@ import { engineeringDetailPath } from '../router/paths'
 import type { SubItem } from '../components/SubContentList'
 import './ListPage.css'
 import './EngineeringDetail.css'
+import './TenderDetail.css'
 
 export default function TenderDetail() {
   const { id } = useParams()
@@ -24,7 +26,6 @@ export default function TenderDetail() {
     )
   }
 
-  const project = alive(DB_DATA.project).find((row) => row.id === tender.project_id)
   const engineerings = byField(DB_DATA.project_type, 'tender_id', tender.id).filter((row) => row.is_deleted !== 1)
 
   const engineeringItems: SubItem[] = engineerings.map((row) => ({
@@ -35,6 +36,17 @@ export default function TenderDetail() {
     to: engineeringDetailPath(row.id, tender.id),
     icon: 'road',
   }))
+
+  // 字段与后端 tender 表（schema.sql）一一对应：标段编号及名称、中标单位、单位负责人、项目经理/总监及其联系方式
+  const detailFields: Field[] = [
+    { label: '标段编号及名称', value: tender.tender_name, wide: true },
+    { label: '中标（成交）单位', value: tender.company },
+    { label: '单位负责人', value: tender.unit_leader },
+    { label: '负责人电话', value: tender.unit_leader_phone },
+    { label: '项目经理／总监理工程师', value: tender.leader },
+    { label: '联系方式', value: tender.phone },
+  ]
+
   return (
     <main className="shell list-page">
       <PageHeader
@@ -42,21 +54,16 @@ export default function TenderDetail() {
         eyebrow="标段情况"
         crumbs={[
           { label: '标段情况', to: '/tenders' },
-          { label: project?.project_name ?? '未关联项目区', to: project ? `/projects/${project.id}` : undefined },
           { label: tender.tender_name },
         ]}
       />
-      <FieldGrid
-        fields={[
-          { label: '标段名称', value: tender.tender_name },
-          { label: '所属项目区', value: project?.project_name ?? '未关联' },
-          { label: '中标单位', value: tender.company },
-          { label: '负责人', value: tender.leader },
-          { label: '负责人电话', value: tender.phone },
-          { label: '规格', value: tender.standards },
-          { label: '描述', value: tender.title, wide: true },
-        ]}
-      />
+      <CollapsiblePanel
+        title="标段详情"
+        summary={tender.company ? `中标单位：${tender.company}` : '信息未填报'}
+        className="tender-detail__overview"
+      >
+        <FieldGrid fields={detailFields} />
+      </CollapsiblePanel>
       <div className="detail-tab-stack">
         <SubContentList title="工程量" items={engineeringItems} emptyText="该标段暂无工程量" />
       </div>

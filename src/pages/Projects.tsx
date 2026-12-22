@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
+import ProjectDescription from '../components/ProjectDescription'
 import { DB_DATA, alive } from '../constant/rural_areas-data'
 import './ListPage.css'
 
@@ -24,11 +25,13 @@ export default function Projects() {
           {projects.map((project) => (
             <li key={project.id}>
               <Link to={`/projects/${project.id}`} className="list-card panel" style={{ marginTop: '0.5rem' }}>
-                <span className="list-card__body">
-                  <span className="list-card__desc">
-                    {project.title || '暂无项目描述'}
-                  </span>
-                </span>
+                <div className="list-card__body">
+                  {project.title ? (
+                    <ProjectDescription text={project.title} className="list-card__desc" />
+                  ) : (
+                    <span className="list-card__desc">暂无项目描述</span>
+                  )}
+                </div>
               </Link>
             </li>
           ))}

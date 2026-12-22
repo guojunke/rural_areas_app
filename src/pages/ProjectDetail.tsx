@@ -1,6 +1,7 @@
 import { useParams } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
+import ProjectDescription from '../components/ProjectDescription'
 import { DB_DATA, alive } from '../constant/rural_areas-data'
 import './ListPage.css'
 
@@ -20,7 +21,11 @@ export default function ProjectDetail() {
 
   return (
     <main className="shell list-page">
-      {project.title && <p>{project.title}</p>}
+      {project.title && (
+        <article className="panel project-detail__desc">
+          <ProjectDescription text={project.title} />
+        </article>
+      )}
     </main>
   )
 }

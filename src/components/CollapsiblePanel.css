@@ -1,0 +1,83 @@
+/* 可折叠面板：标题一栏常驻，内容区可收起 */
+.collapsible-panel {
+  overflow: hidden;
+  margin-bottom: var(--space-5);
+}
+
+.collapsible-panel__summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.collapsible-panel__summary:hover .collapsible-panel__toggle {
+  color: var(--color-accent-strong);
+}
+
+.collapsible-panel__title {
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--type-sm);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.collapsible-panel__summary-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: var(--type-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.collapsible-panel__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--color-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.collapsible-panel__toggle::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.collapsible-panel.is-open .collapsible-panel__toggle::after {
+  transform: translateY(2px) rotate(225deg);
+}
+
+.collapsible-panel__body {
+  padding: var(--space-4);
+  border-top: 1px solid var(--color-border);
+  animation: collapsible-panel-in var(--dur-fast) var(--ease-out);
+}
+
+/* 面板内的字段网格自带下边距，嵌在面板里时去掉，避免底部留白 */
+.collapsible-panel__body .field-grid {
+  margin-bottom: 0;
+}
+
+@keyframes collapsible-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}

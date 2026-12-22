@@ -61,6 +61,25 @@
   font-size: var(--type-xs);
 }
 
+/* 项目描述：按原文换行拆成段落，中文首行缩进 2 字符 */
+.project-desc p {
+  text-indent: 2em;
+  line-height: 1.85;
+  word-break: break-word;
+}
+
+.project-desc p + p {
+  margin-top: 0.3em;
+}
+
+/* 项目详情页：完整展示项目描述 */
+.project-detail__desc {
+  max-width: 900px;
+  padding: var(--space-4) var(--space-5);
+  color: var(--color-text);
+  font-size: var(--type-sm);
+}
+
 .list-card__tags {
   display: flex;
   flex-wrap: wrap;
