@@ -61,11 +61,13 @@ export default defineConfig(({ mode }) => {
   // 允许直接粘贴接口根地址（例如 http://8.153.180.201:8082/api）。
   // /api、/file 由下面的 proxy 前缀拼接，目标必须是服务根，否则会变成 /api/api/user/login。
   const target = rawTarget.replace(/\/api$/, '').replace(/\/+$/, '')
+  const rawBase = (env.VITE_BASE_PATH || (mode === 'production' ? '/app/' : '/')).trim()
+  const base = rawBase === '/' ? '/' : `/${rawBase.replace(/^\/+|\/+$/g, '')}/`
 
   return {
     // 生产部署在域名子路径 /app/ 下；开发仍从根路径访问，便于本地联调。
     // 路由 basename 直接读 BASE_URL，构建产物与 dev 的基址始终一致。
-    base: mode === 'production' ? '/app/' : '/',
+    base,
     server: {
       host: '0.0.0.0',   // 或 true
       port: 5174,
