@@ -140,6 +140,13 @@ const paths: Record<string, ReactNode> = {
       <circle cx="8" cy="14.5" r="1.6" />
     </>
   ),
+  milestone: (
+    <>
+      <path d="M6 21V3.5" />
+      <path d="M6 4.5h11.5l-2.6 3.8 2.6 3.7H6" />
+      <path d="M3.5 21h8" />
+    </>
+  ),
 }
 
 export default function QuickIcon({ name }: QuickIconProps) {

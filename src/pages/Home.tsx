@@ -51,6 +51,8 @@ const infoEntries: InfoEntry[] = [
   { key: 'notice', label: '监理通知单', ariaLabel: '监理通知单', icon: 'notice-order', to: '/notices', badgeKey: 'notices' },
   // 资金拨付：仅业主可见（角色过滤规则见 constant/homeMenu.ts）
   { key: 'fund-payment', label: '资金拨付', icon: 'fund', to: '/fund-payment' },
+  // 里程碑：仅业主可见（角色过滤规则见 constant/homeMenu.ts）
+  { key: 'milestone', label: '里程碑', icon: 'milestone', to: '/milestones' },
 ]
 
 const BADGE_LABELS = {

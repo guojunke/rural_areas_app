@@ -1,0 +1,211 @@
+/* 里程碑：按创建日期倒序的图片卡片网格，点击图片全屏查看 */
+.milestones-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.milestones-page__status {
+  padding: var(--space-6) 0;
+  color: var(--color-muted);
+  font-size: var(--type-sm);
+  text-align: center;
+}
+
+.milestones-page__error {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-size: var(--type-sm);
+  text-align: center;
+}
+
+.milestones-page__error button {
+  min-height: 38px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-accent-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-strong);
+  color: var(--color-on-accent);
+  font-size: var(--type-xs);
+  cursor: pointer;
+}
+
+.milestones-page__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--color-muted);
+  font-size: var(--type-xs);
+}
+
+.milestones-page__meta strong {
+  color: var(--color-accent-strong);
+  font-weight: 700;
+}
+
+.milestones-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.milestone-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-1);
+  transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.milestone-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-2);
+}
+
+.milestone-card__btn {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.milestone-card__btn:disabled {
+  cursor: default;
+}
+
+.milestone-card__btn:focus-visible {
+  outline: 2px solid var(--color-accent-strong);
+  outline-offset: -2px;
+}
+
+.milestone-card__media {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--color-surface-tint);
+}
+
+.milestone-card__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.milestone-card__btn:hover .milestone-card__media img {
+  transform: scale(1.03);
+}
+
+.milestone-card__media.is-failed img { display: none; }
+
+.milestone-card__media.is-failed::after {
+  content: '图片加载失败';
+  color: var(--color-muted);
+  font-size: var(--type-xs);
+}
+
+.milestone-card__placeholder {
+  color: var(--color-muted);
+  font-size: var(--type-xs);
+}
+
+.milestone-card__zoom {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-scrim);
+  color: var(--color-on-accent);
+  font-size: var(--type-2xs);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out);
+  pointer-events: none;
+}
+
+.milestone-card__btn:hover .milestone-card__zoom,
+.milestone-card__btn:focus-visible .milestone-card__zoom {
+  opacity: 1;
+}
+
+.milestone-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: var(--space-3);
+}
+
+.milestone-card__title {
+  overflow: hidden;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--type-base);
+  font-weight: 700;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.milestone-card__time {
+  margin-top: auto;
+  padding-top: var(--space-1);
+  color: var(--color-muted);
+  font-size: var(--type-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 触屏设备没有 hover：常显“点击查看”提示 */
+@media (hover: none) {
+  .milestone-card__zoom { opacity: 1; }
+}
+
+/* 窄屏（手机）：两列起步，较宽的手机自动三列，避免一屏只见一张卡 */
+@media (max-width: 600px) {
+  .milestones-grid {
+    grid-template-columns: repeat(auto-fill, minmax(146px, 1fr));
+    gap: var(--space-2);
+  }
+
+  .milestone-card { border-radius: var(--radius-md); }
+
+  .milestone-card__media { aspect-ratio: 4 / 3; }
+
+  .milestone-card__body {
+    gap: 2px;
+    padding: var(--space-2);
+  }
+
+  .milestone-card__title { font-size: var(--type-sm); }
+
+  .milestone-card__zoom { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .milestone-card,
+  .milestone-card__media img,
+  .milestone-card__zoom { transition: none; }
+}
